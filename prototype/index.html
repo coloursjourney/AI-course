@@ -8,10 +8,11 @@
 </head>
 <body>
   <header>
-    <h1>タスク管理アプリ <small>試作品（開き直すと元に戻ります）</small></h1>
+    <h1>タスク管理アプリ <small>試作品</small></h1>
     <div>
-      <button type="button" class="file-button">ファイルに保存</button>
-      <button type="button" class="file-button">ファイルから読み込む</button>
+      <button type="button" id="save-file">ファイルに保存</button>
+      <button type="button" id="load-file">ファイルから読み込む</button>
+      <input type="file" id="file-input" accept=".json,application/json" hidden>
     </div>
   </header>
 

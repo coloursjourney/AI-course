@@ -20,7 +20,27 @@ function mondayOf(date) {
 
 const shortDate = (key) => `${Number(key.slice(5, 7))}/${Number(key.slice(8))}`;
 
-// ---- データ（データ設計と同じ形。保存はしない） ----
+// ---- データ（データ設計と同じ形） ----
+// 本番のデータ（taskBoard）と混ざらないように、試作品は別のキーを使う
+const STORAGE_KEY = 'taskBoardPrototype';
+
+// 正しい形でなければ例外を投げる
+function parseData(text) {
+  const data = JSON.parse(text);
+  const ids = new Set();
+  for (const [status] of STATUSES) {
+    if (!Array.isArray(data?.[status])) throw new Error('形式が違います');
+    for (const c of data[status]) {
+      const ok = c && typeof c.id === 'string' && c.id !== '' && !ids.has(c.id)
+        && typeof c.title === 'string' && c.title.trim() !== ''
+        && typeof c.description === 'string'
+        && typeof c.dueDate === 'string' && /^(\d{4}-\d{2}-\d{2})?$/.test(c.dueDate);
+      if (!ok) throw new Error('カードの形式が違います');
+      ids.add(c.id);
+    }
+  }
+  return { todo: data.todo, doing: data.doing, done: data.done };
+}
 function sampleData(today) {
   const day = (n) => toKey(addDays(mondayOf(today), n));
   const card = (id, title, description, dueDate) => ({ id, title, description, dueDate });
@@ -64,7 +84,29 @@ function moveCard(data, id, status, dueDate, beforeId) {
 // ---- 画面 ----
 function start() {
   const $ = (id) => document.getElementById(id);
-  const data = sampleData(new Date());
+  let data = sampleData(new Date());
+  let canSave = true; // 保存データが壊れているときは上書きしない
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved !== null) data = parseData(saved);
+  } catch {
+    canSave = false;
+    alert('保存データを読み込めません。データを残すため、自動保存を止めます。');
+  }
+
+  function save() {
+    if (!canSave) return;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    } catch {
+      alert('ブラウザに保存できませんでした。「ファイルに保存」で控えを取ってください。');
+    }
+  }
+
+  function changed() {
+    save();
+    render();
+  }
   let weekStart = mondayOf(new Date());
   let editing = null; // { id } は編集、{ status } は追加
 
@@ -106,7 +148,7 @@ function start() {
         if (!confirm('このカードを削除しますか？')) return;
         const found = findCard(data, card.id);
         data[found.status].splice(found.index, 1);
-        render();
+        changed();
       }),
     );
     node.append(buttons);
@@ -148,7 +190,7 @@ function start() {
         return n.dataset.id !== id && e.clientY < rect.top + rect.height / 2;
       });
       moveCard(data, id, status, column, before ? before.dataset.id : null);
-      render();
+      changed();
     });
     return td;
   }
@@ -190,7 +232,7 @@ function start() {
     const values = { title, description: $('input-description').value, dueDate: $('input-due').value };
     if (editing.id) Object.assign(findCard(data, editing.id).card, values);
     else data[editing.status].push({ id: String(Date.now()), ...values });
-    render();
+    changed();
   });
   $('cancel').addEventListener('click', () => $('card-dialog').close());
 
@@ -198,12 +240,33 @@ function start() {
   $('prev-week').addEventListener('click', () => showWeek(addDays(weekStart, -7)));
   $('this-week').addEventListener('click', () => showWeek(mondayOf(new Date())));
   $('next-week').addEventListener('click', () => showWeek(addDays(weekStart, 7)));
-  document.querySelectorAll('.file-button').forEach((node) => {
-    node.addEventListener('click', () => alert('試作品では使えません'));
+  $('save-file').addEventListener('click', () => {
+    const link = el('a');
+    link.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+    link.download = `taskBoard_${toKey(new Date()).replaceAll('-', '')}.json`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  });
+  $('load-file').addEventListener('click', () => $('file-input').click());
+  $('file-input').addEventListener('change', async () => {
+    const file = $('file-input').files[0];
+    $('file-input').value = ''; // 同じファイルをもう一度選べるようにする
+    if (!file) return;
+    let loaded;
+    try {
+      loaded = parseData(await file.text());
+    } catch {
+      alert('正しいファイルではありません。今の内容は変えていません。');
+      return;
+    }
+    if (!confirm('今の内容をファイルの内容に置き換えます。よろしいですか？')) return;
+    data = loaded;
+    canSave = true;
+    changed();
   });
 
   render();
 }
 
 if (typeof document !== 'undefined') start();
-else module.exports = { toKey, addDays, mondayOf, sampleData, columnOf, isOverdue, moveCard, findCard };
+else module.exports = { toKey, addDays, mondayOf, sampleData, columnOf, isOverdue, moveCard, findCard, parseData };
