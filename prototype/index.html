@@ -11,8 +11,9 @@ body {
   margin: 0;
   padding: 16px;
   font-family: "Yu Gothic UI", "Meiryo", sans-serif;
-  color: #1f2933;
-  background: #f5f7fa;
+  color: #4a4458;
+  background: linear-gradient(135deg, #fff7f0, #f3f0ff) fixed;
+  min-height: 100vh;
 }
 
 header {
@@ -35,18 +36,27 @@ button {
   cursor: pointer;
 }
 button:hover { background: #e4e7eb; }
-button.primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+button.primary { background: #8b7fd6; border-color: #8b7fd6; color: #fff; }
 
 .board { display: grid; grid-template-columns: repeat(3, minmax(220px, 1fr)); gap: 12px; margin-top: 16px; overflow-x: auto; align-items: start; }
-.column { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 8px; background: #e4e7eb; min-height: 240px; }
+.column { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 8px; min-height: 240px; }
+.column.todo { background: #e3f0fc; }
+.column.doing { background: #fff1d6; }
+.column.done { background: #e2f5e6; }
 .column h2 { font-size: 16px; margin: 0; }
-.column.drop-over { background: #dbeafe; }
+.column.drop-over { outline: 3px dashed #8b7fd6; }
+.toolbar { margin-top: 12px; }
+select { font: inherit; padding: 4px 8px; border: 1px solid #d5cfe8; border-radius: 6px; background: #fff; }
+.priority { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 10px; margin-right: 8px; }
+.priority.high { background: #ffd9de; color: #a3324a; }
+.priority.mid { background: #ffeab5; color: #7a5600; }
+.priority.low { background: #d8eefc; color: #23628a; }
 .cell-body { display: flex; flex-direction: column; gap: 8px; }
 
 .card {
   padding: 8px;
-  border: 1px solid #bcccdc;
-  border-radius: 6px;
+  border: 1px solid #e3deef;
+  border-radius: 10px;
   background: #fff;
   box-shadow: 0 1px 2px rgba(0, 0, 0, .12);
   cursor: grab;
@@ -65,7 +75,7 @@ dialog { width: min(420px, 90vw); border: 1px solid #bcccdc; border-radius: 10px
 dialog::backdrop { background: rgba(0, 0, 0, .4); }
 dialog h2 { font-size: 18px; margin-top: 0; }
 dialog label { display: block; margin-bottom: 10px; }
-dialog input, dialog textarea { display: block; width: 100%; font: inherit; padding: 4px 6px; margin-top: 4px; }
+dialog input, dialog textarea, dialog select { display: block; width: 100%; font: inherit; padding: 4px 6px; margin-top: 4px; }
 #title-error { color: #c81e1e; margin: -4px 0 10px; font-size: 13px; }
 .dialog-buttons { display: flex; justify-content: flex-end; gap: 8px; }
   </style>
@@ -80,6 +90,16 @@ dialog input, dialog textarea { display: block; width: 100%; font: inherit; padd
     </div>
   </header>
 
+  <div class="toolbar">
+    <label>並び順
+      <select id="sort">
+        <option value="manual">手動（ドラッグした順）</option>
+        <option value="due">期限が近い順</option>
+        <option value="priority">優先順位が高い順</option>
+      </select>
+    </label>
+  </div>
+
   <main id="board" class="board"></main>
 
   <dialog id="card-dialog">
@@ -91,6 +111,13 @@ dialog input, dialog textarea { display: block; width: 100%; font: inherit; padd
       <p id="title-error" hidden>タスク名を入力してください</p>
       <label>説明
         <textarea id="input-description" rows="4"></textarea>
+      </label>
+      <label>優先順位
+        <select id="input-priority">
+          <option value="high">高</option>
+          <option value="mid">中</option>
+          <option value="low">低</option>
+        </select>
       </label>
       <label>期限
         <input type="date" id="input-due">
@@ -120,6 +147,20 @@ function addDays(date, days) {
 
 const shortDate = (key) => `${Number(key.slice(5, 7))}/${Number(key.slice(8))}`;
 
+const PRIORITIES = { high: '高', mid: '中', low: '低' };
+
+// 表示用の並び替え（保存している順番は変えない）
+function sortCards(cards, mode) {
+  if (mode === 'manual') return cards;
+  const rank = (c) => Object.keys(PRIORITIES).indexOf(c.priority);
+  const due = (c) => c.dueDate || '9999-99-99'; // 期限なしは最後
+  const byDue = (a, b) => due(a).localeCompare(due(b));
+  const byPriority = (a, b) => rank(a) - rank(b);
+  return [...cards].sort(mode === 'due'
+    ? (a, b) => byDue(a, b) || byPriority(a, b)
+    : (a, b) => byPriority(a, b) || byDue(a, b));
+}
+
 // ---- データ（データ設計と同じ形） ----
 // 本番のデータ（taskBoard）と混ざらないように、試作品は別のキーを使う
 const STORAGE_KEY = 'taskBoardPrototype';
@@ -131,11 +172,13 @@ function parseData(text) {
   for (const [status] of STATUSES) {
     if (!Array.isArray(data?.[status])) throw new Error('形式が違います');
     for (const c of data[status]) {
+      // 優先順位がない以前のデータは「中」にする
+      if (c && c.priority === undefined) c.priority = 'mid';
       const ok = c && typeof c.id === 'string' && c.id !== '' && !ids.has(c.id)
         && typeof c.title === 'string' && c.title.trim() !== ''
         && typeof c.description === 'string'
         && typeof c.dueDate === 'string' && /^(\d{4}-\d{2}-\d{2})?$/.test(c.dueDate);
-      if (!ok) throw new Error('カードの形式が違います');
+      if (!ok || !Object.hasOwn(PRIORITIES, c.priority)) throw new Error('カードの形式が違います');
       ids.add(c.id);
     }
   }
@@ -143,11 +186,11 @@ function parseData(text) {
 }
 function sampleData(today) {
   const day = (n) => toKey(addDays(today, n));
-  const card = (id, title, description, dueDate) => ({ id, title, description, dueDate });
+  const card = (id, title, description, dueDate, priority) => ({ id, title, description, dueDate, priority });
   return {
-    todo: [card('1', '資料を作る', '発表用のスライドを作る', day(2)), card('2', '読書', '', '')],
-    doing: [card('3', '本を返す', '図書館へ返却する', day(-3))],
-    done: [card('4', '部屋の掃除', '', day(1))],
+    todo: [card('1', '資料を作る', '発表用のスライドを作る', day(2), 'high'), card('2', '読書', '', '', 'low')],
+    doing: [card('3', '本を返す', '図書館へ返却する', day(-3), 'mid')],
+    done: [card('4', '部屋の掃除', '', day(1), 'mid')],
   };
 }
 
@@ -220,6 +263,7 @@ function start() {
     $('input-title').value = values.title;
     $('input-description').value = values.description;
     $('input-due').value = values.dueDate;
+    $('input-priority').value = values.priority;
     $('title-error').hidden = true;
     $('card-dialog').showModal();
   }
@@ -230,7 +274,10 @@ function start() {
     node.draggable = true;
     node.dataset.id = card.id;
     node.append(el('div', 'card-title', (overdue ? '⚠ ' : '') + card.title));
-    if (card.dueDate !== '') node.append(el('div', 'card-due', '期限：' + shortDate(card.dueDate)));
+    const info = el('div', 'card-due');
+    info.append(el('span', `priority ${card.priority}`, '優先：' + PRIORITIES[card.priority]));
+    if (card.dueDate !== '') info.append('期限：' + shortDate(card.dueDate));
+    node.append(info);
     const buttons = el('div', 'card-buttons');
     buttons.append(
       button('編集', () => openDialog({ id: card.id }, card)),
@@ -251,13 +298,13 @@ function start() {
   }
 
   function columnElement(status, label, todayKey) {
-    const column = el('section', 'column');
+    const column = el('section', `column ${status}`);
     const body = el('div', 'cell-body');
-    data[status].forEach((c) => body.append(cardElement(c, status, todayKey)));
+    sortCards(data[status], $('sort').value).forEach((c) => body.append(cardElement(c, status, todayKey)));
     column.append(
       el('h2', '', `${label}（${data[status].length}件）`),
       body,
-      button('＋ 追加', () => openDialog({ status }, { title: '', description: '', dueDate: '' }), 'add-button'),
+      button('＋ 追加', () => openDialog({ status }, { title: '', description: '', dueDate: '', priority: 'mid' }), 'add-button'),
     );
     column.addEventListener('dragover', (e) => {
       e.preventDefault();
@@ -275,7 +322,10 @@ function start() {
         const rect = n.getBoundingClientRect();
         return n.dataset.id !== id && e.clientY < rect.top + rect.height / 2;
       });
-      moveCard(data, id, status, before ? before.dataset.id : null);
+      const manual = $('sort').value === 'manual';
+      // 並び替え中は、列の中の順番を変えない
+      if (!manual && findCard(data, id)?.status === status) return;
+      moveCard(data, id, status, manual && before ? before.dataset.id : null);
       changed();
     });
     return column;
@@ -293,13 +343,14 @@ function start() {
       $('title-error').hidden = false;
       return;
     }
-    const values = { title, description: $('input-description').value, dueDate: $('input-due').value };
+    const values = { title, description: $('input-description').value, dueDate: $('input-due').value, priority: $('input-priority').value };
     if (editing.id) Object.assign(findCard(data, editing.id).card, values);
     else data[editing.status].push({ id: String(Date.now()), ...values });
     changed();
   });
   $('cancel').addEventListener('click', () => $('card-dialog').close());
 
+  $('sort').addEventListener('change', render);
   $('save-file').addEventListener('click', () => {
     const link = el('a');
     link.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
@@ -329,7 +380,7 @@ function start() {
 }
 
 if (typeof document !== 'undefined') start();
-else module.exports = { toKey, addDays, sampleData, isOverdue, moveCard, findCard, parseData };
+else module.exports = { toKey, addDays, sampleData, isOverdue, moveCard, findCard, parseData, sortCards };
   </script>
 </body>
 </html>
