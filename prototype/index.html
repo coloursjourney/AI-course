@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>タスク管理アプリ（試作品）</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>タスク管理アプリ <small>試作品（開き直すと元に戻ります）</small></h1>
+    <div>
+      <button type="button" class="file-button">ファイルに保存</button>
+      <button type="button" class="file-button">ファイルから読み込む</button>
+    </div>
+  </header>
+
+  <nav>
+    <button type="button" id="prev-week">◀ 前の週</button>
+    <button type="button" id="this-week">今週</button>
+    <button type="button" id="next-week">次の週 ▶</button>
+    <span id="week-label"></span>
+  </nav>
+
+  <div class="board-wrap">
+    <table id="board"></table>
+  </div>
+
+  <dialog id="card-dialog">
+    <form id="card-form" method="dialog">
+      <h2 id="dialog-title"></h2>
+      <label>タスク名（必須）
+        <input type="text" id="input-title">
+      </label>
+      <p id="title-error" hidden>タスク名を入力してください</p>
+      <label>説明
+        <textarea id="input-description" rows="4"></textarea>
+      </label>
+      <label>期限
+        <input type="date" id="input-due">
+      </label>
+      <div class="dialog-buttons">
+        <button type="submit" class="primary">保存</button>
+        <button type="button" id="cancel">キャンセル</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>
