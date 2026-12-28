@@ -45,7 +45,9 @@ button.primary { background: #8b7fd6; border-color: #8b7fd6; color: #fff; }
 .column.done { background: #e2f5e6; }
 .column h2 { font-size: 16px; margin: 0; }
 .column.drop-over { outline: 3px dashed #8b7fd6; }
-.toolbar { margin-top: 12px; }
+.sort-buttons { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.sort-buttons button { font-size: 13px; padding: 2px 12px; border-radius: 14px; border-color: #d5cfe8; }
+.sort-buttons button[aria-pressed="true"] { background: #8b7fd6; border-color: #8b7fd6; color: #fff; }
 select { font: inherit; padding: 4px 8px; border: 1px solid #d5cfe8; border-radius: 6px; background: #fff; }
 .priority { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 10px; margin-right: 8px; }
 .priority.high { background: #ffd9de; color: #a3324a; }
@@ -89,16 +91,6 @@ dialog input, dialog textarea, dialog select { display: block; width: 100%; font
       <input type="file" id="file-input" accept=".json,application/json" hidden>
     </div>
   </header>
-
-  <div class="toolbar">
-    <label>並び順
-      <select id="sort">
-        <option value="manual">手動（ドラッグした順）</option>
-        <option value="due">期限が近い順</option>
-        <option value="priority">優先順位が高い順</option>
-      </select>
-    </label>
-  </div>
 
   <main id="board" class="board"></main>
 
@@ -241,6 +233,7 @@ function start() {
     save();
     render();
   }
+  const sortModes = { todo: 'manual', doing: 'manual', done: 'manual' }; // 列ごとの並び順
   let editing = null; // { id } は編集、{ status } は追加
 
   function el(tag, className, text) {
@@ -300,9 +293,21 @@ function start() {
   function columnElement(status, label, todayKey) {
     const column = el('section', `column ${status}`);
     const body = el('div', 'cell-body');
-    sortCards(data[status], $('sort').value).forEach((c) => body.append(cardElement(c, status, todayKey)));
+    sortCards(data[status], sortModes[status]).forEach((c) => body.append(cardElement(c, status, todayKey)));
+    const sorts = el('div', 'sort-buttons');
+    sorts.append('並び順');
+    [['priority', '優先順位'], ['due', '期限']].forEach(([mode, text]) => {
+      // 押してあるボタンをもう一度押すと、手動の順番に戻る
+      const node = button(text, () => {
+        sortModes[status] = sortModes[status] === mode ? 'manual' : mode;
+        render();
+      });
+      node.setAttribute('aria-pressed', sortModes[status] === mode);
+      sorts.append(node);
+    });
     column.append(
       el('h2', '', `${label}（${data[status].length}件）`),
+      sorts,
       body,
       button('＋ 追加', () => openDialog({ status }, { title: '', description: '', dueDate: '', priority: 'mid' }), 'add-button'),
     );
@@ -322,7 +327,7 @@ function start() {
         const rect = n.getBoundingClientRect();
         return n.dataset.id !== id && e.clientY < rect.top + rect.height / 2;
       });
-      const manual = $('sort').value === 'manual';
+      const manual = sortModes[status] === 'manual';
       // 並び替え中は、列の中の順番を変えない
       if (!manual && findCard(data, id)?.status === status) return;
       moveCard(data, id, status, manual && before ? before.dataset.id : null);
@@ -350,7 +355,6 @@ function start() {
   });
   $('cancel').addEventListener('click', () => $('card-dialog').close());
 
-  $('sort').addEventListener('change', render);
   $('save-file').addEventListener('click', () => {
     const link = el('a');
     link.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
