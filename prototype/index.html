@@ -26,9 +26,6 @@ header {
 h1 { font-size: 20px; margin: 0; }
 h1 small { font-size: 12px; font-weight: normal; color: #616e7c; }
 
-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0; }
-#week-label { font-weight: bold; margin-left: 8px; }
-
 button {
   font: inherit;
   padding: 4px 10px;
@@ -40,18 +37,11 @@ button {
 button:hover { background: #e4e7eb; }
 button.primary { background: #2563eb; border-color: #2563eb; color: #fff; }
 
-/* 画面の幅が狭いときは横にスクロールする */
-.board-wrap { overflow-x: auto; }
-
-table { width: 100%; min-width: 1200px; table-layout: fixed; border-collapse: collapse; background: #fff; }
-th, td { border: 1px solid #cbd2d9; padding: 6px; vertical-align: top; }
-thead th { background: #e4e7eb; }
-tbody th { width: 80px; background: #e4e7eb; }
-thead th:first-child { width: 80px; }
-.today { background: #fff7d6; }
-td.drop-over { background: #dbeafe; }
-
-.cell-body { display: flex; flex-direction: column; gap: 6px; min-height: 90px; }
+.board { display: grid; grid-template-columns: repeat(3, minmax(220px, 1fr)); gap: 12px; margin-top: 16px; overflow-x: auto; align-items: start; }
+.column { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 8px; background: #e4e7eb; min-height: 240px; }
+.column h2 { font-size: 16px; margin: 0; }
+.column.drop-over { background: #dbeafe; }
+.cell-body { display: flex; flex-direction: column; gap: 8px; }
 
 .card {
   padding: 8px;
@@ -70,7 +60,6 @@ td.drop-over { background: #dbeafe; }
 .card-buttons button { font-size: 12px; padding: 2px 6px; color: #1f2933; }
 
 .add-button { align-self: stretch; color: #616e7c; border-style: dashed; }
-.none { text-align: center; color: #9aa5b1; }
 
 dialog { width: min(420px, 90vw); border: 1px solid #bcccdc; border-radius: 10px; }
 dialog::backdrop { background: rgba(0, 0, 0, .4); }
@@ -91,16 +80,7 @@ dialog input, dialog textarea { display: block; width: 100%; font: inherit; padd
     </div>
   </header>
 
-  <nav>
-    <button type="button" id="prev-week">◀ 前の週</button>
-    <button type="button" id="this-week">今週</button>
-    <button type="button" id="next-week">次の週 ▶</button>
-    <span id="week-label"></span>
-  </nav>
-
-  <div class="board-wrap">
-    <table id="board"></table>
-  </div>
+  <main id="board" class="board"></main>
 
   <dialog id="card-dialog">
     <form id="card-form" method="dialog">
@@ -126,7 +106,6 @@ dialog input, dialog textarea { display: block; width: 100%; font: inherit; padd
 'use strict';
 
 const STATUSES = [['todo', '未着手'], ['doing', '作業中'], ['done', '完了']];
-const WEEKDAYS = ['月', '火', '水', '木', '金', '土', '日'];
 
 // ---- 日付（YYYY-MM-DD の文字列で扱う） ----
 function toKey(date) {
@@ -137,10 +116,6 @@ function toKey(date) {
 
 function addDays(date, days) {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
-}
-
-function mondayOf(date) {
-  return addDays(date, -((date.getDay() + 6) % 7));
 }
 
 const shortDate = (key) => `${Number(key.slice(5, 7))}/${Number(key.slice(8))}`;
@@ -167,7 +142,7 @@ function parseData(text) {
   return { todo: data.todo, doing: data.doing, done: data.done };
 }
 function sampleData(today) {
-  const day = (n) => toKey(addDays(mondayOf(today), n));
+  const day = (n) => toKey(addDays(today, n));
   const card = (id, title, description, dueDate) => ({ id, title, description, dueDate });
   return {
     todo: [card('1', '資料を作る', '発表用のスライドを作る', day(2)), card('2', '読書', '', '')],
@@ -179,14 +154,6 @@ function sampleData(today) {
 const isOverdue = (card, status, todayKey) =>
   status !== 'done' && card.dueDate !== '' && card.dueDate < todayKey;
 
-// カードが入る列。''＝期限なし、'past'＝前の週の期限切れ、null＝この週には出さない
-function columnOf(card, status, dayKeys, todayKey) {
-  if (card.dueDate === '') return '';
-  if (dayKeys.includes(card.dueDate)) return card.dueDate;
-  if (card.dueDate < dayKeys[0] && isOverdue(card, status, todayKey)) return 'past';
-  return null;
-}
-
 function findCard(data, id) {
   for (const [status] of STATUSES) {
     const index = data[status].findIndex((c) => c.id === id);
@@ -196,11 +163,10 @@ function findCard(data, id) {
 }
 
 // beforeId のカードの前へ移動する。null なら末尾へ
-function moveCard(data, id, status, dueDate, beforeId) {
+function moveCard(data, id, status, beforeId) {
   const found = findCard(data, id);
   if (!found || id === beforeId) return;
   data[found.status].splice(found.index, 1);
-  found.card.dueDate = dueDate;
   const list = data[status];
   const index = list.findIndex((c) => c.id === beforeId);
   list.splice(index < 0 ? list.length : index, 0, found.card);
@@ -232,7 +198,6 @@ function start() {
     save();
     render();
   }
-  let weekStart = mondayOf(new Date());
   let editing = null; // { id } は編集、{ status } は追加
 
   function el(tag, className, text) {
@@ -259,13 +224,13 @@ function start() {
     $('card-dialog').showModal();
   }
 
-  function cardElement(card, status, column, todayKey) {
+  function cardElement(card, status, todayKey) {
     const overdue = isOverdue(card, status, todayKey);
     const node = el('div', overdue ? 'card overdue' : 'card');
     node.draggable = true;
     node.dataset.id = card.id;
     node.append(el('div', 'card-title', (overdue ? '⚠ ' : '') + card.title));
-    if (column === 'past') node.append(el('div', 'card-due', shortDate(card.dueDate)));
+    if (card.dueDate !== '') node.append(el('div', 'card-due', '期限：' + shortDate(card.dueDate)));
     const buttons = el('div', 'card-buttons');
     buttons.append(
       button('編集', () => openDialog({ id: card.id }, card)),
@@ -285,66 +250,40 @@ function start() {
     return node;
   }
 
-  function cellElement(status, column, dayKeys, todayKey) {
-    const td = el('td', column === todayKey ? 'today' : '');
+  function columnElement(status, label, todayKey) {
+    const column = el('section', 'column');
     const body = el('div', 'cell-body');
-    const cards = data[status].filter((c) => columnOf(c, status, dayKeys, todayKey) === column);
-    cards.forEach((c) => body.append(cardElement(c, status, column, todayKey)));
-    td.append(body);
-
-    if (column === 'past') { // 追加と移動先の指定はできない
-      if (cards.length === 0) body.append(el('div', 'none', '―'));
-      return td;
-    }
-
-    body.append(button('＋', () => openDialog({ status }, { title: '', description: '', dueDate: column }), 'add-button'));
-    td.addEventListener('dragover', (e) => {
+    data[status].forEach((c) => body.append(cardElement(c, status, todayKey)));
+    column.append(
+      el('h2', '', `${label}（${data[status].length}件）`),
+      body,
+      button('＋ 追加', () => openDialog({ status }, { title: '', description: '', dueDate: '' }), 'add-button'),
+    );
+    column.addEventListener('dragover', (e) => {
       e.preventDefault();
-      td.classList.add('drop-over');
+      column.classList.add('drop-over');
     });
-    td.addEventListener('dragleave', (e) => {
-      if (!td.contains(e.relatedTarget)) td.classList.remove('drop-over');
+    column.addEventListener('dragleave', (e) => {
+      if (!column.contains(e.relatedTarget)) column.classList.remove('drop-over');
     });
-    td.addEventListener('drop', (e) => {
+    column.addEventListener('drop', (e) => {
       e.preventDefault();
-      td.classList.remove('drop-over');
+      column.classList.remove('drop-over');
       const id = e.dataTransfer.getData('text/plain');
       // 落とした位置より下にある最初のカードの前に入れる
       const before = [...body.querySelectorAll('.card')].find((n) => {
         const rect = n.getBoundingClientRect();
         return n.dataset.id !== id && e.clientY < rect.top + rect.height / 2;
       });
-      moveCard(data, id, status, column, before ? before.dataset.id : null);
+      moveCard(data, id, status, before ? before.dataset.id : null);
       changed();
     });
-    return td;
+    return column;
   }
 
   function render() {
     const todayKey = toKey(new Date());
-    const dayKeys = WEEKDAYS.map((_, i) => toKey(addDays(weekStart, i)));
-    const first = dayKeys[0];
-    const last = dayKeys[6];
-    $('week-label').textContent =
-      `${first.replaceAll('-', '/')}（月）〜 ${last.replaceAll('-', '/')}（日）`;
-
-    const headRow = el('tr');
-    headRow.append(el('th', '', '状態'), el('th', '', '前の週の期限切れ'));
-    dayKeys.forEach((key, i) => {
-      headRow.append(el('th', key === todayKey ? 'today' : '', `${WEEKDAYS[i]} ${shortDate(key)}`));
-    });
-    headRow.append(el('th', '', '期限なし'));
-    const thead = el('thead');
-    thead.append(headRow);
-
-    const tbody = el('tbody');
-    STATUSES.forEach(([status, label]) => {
-      const row = el('tr');
-      row.append(el('th', '', label));
-      ['past', ...dayKeys, ''].forEach((column) => row.append(cellElement(status, column, dayKeys, todayKey)));
-      tbody.append(row);
-    });
-    $('board').replaceChildren(thead, tbody);
+    $('board').replaceChildren(...STATUSES.map(([status, label]) => columnElement(status, label, todayKey)));
   }
 
   $('card-form').addEventListener('submit', (e) => {
@@ -361,10 +300,6 @@ function start() {
   });
   $('cancel').addEventListener('click', () => $('card-dialog').close());
 
-  const showWeek = (monday) => { weekStart = monday; render(); };
-  $('prev-week').addEventListener('click', () => showWeek(addDays(weekStart, -7)));
-  $('this-week').addEventListener('click', () => showWeek(mondayOf(new Date())));
-  $('next-week').addEventListener('click', () => showWeek(addDays(weekStart, 7)));
   $('save-file').addEventListener('click', () => {
     const link = el('a');
     link.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
@@ -394,7 +329,7 @@ function start() {
 }
 
 if (typeof document !== 'undefined') start();
-else module.exports = { toKey, addDays, mondayOf, sampleData, columnOf, isOverdue, moveCard, findCard, parseData };
+else module.exports = { toKey, addDays, sampleData, isOverdue, moveCard, findCard, parseData };
   </script>
 </body>
 </html>
