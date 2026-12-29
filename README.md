@@ -1,6 +1,6 @@
 # タスク管理アプリ
 
-文書は `docs/`、画面の試作品は `prototype/index.html`。
+使う技術の版は [TECH_STACK.md](TECH_STACK.md)、文書は `docs/`、画面の試作品は `prototype/index.html`。
 
 ## 最初の準備
 
