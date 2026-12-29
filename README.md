@@ -21,3 +21,14 @@ cd frontend; npm run dev
 ```
 
 ブラウザで http://localhost:5173/ を開き、「サーバー：接続できました」と出れば起動できている。
+
+## データベースなしで起動する
+
+データベースの準備前に、バックエンドの起動だけを確認する場合。
+
+```powershell
+cd backend
+.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=nodb"
+```
+
+http://localhost:8080/api/health を開き、`{"status":"ok"}` が出れば起動できている。
