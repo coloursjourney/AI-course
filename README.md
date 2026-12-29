@@ -22,13 +22,8 @@ cd frontend; npm run dev
 
 ブラウザで http://localhost:5173/ を開くと画面が表示される。
 
-## データベースなしで起動する
+## データベース接続について
 
-データベースの準備前に、バックエンドの起動だけを確認する場合。
-
-```powershell
-cd backend
-.\gradlew.bat bootRun --args="--spring.profiles.active=nodb"
-```
-
-ログに `Started TaskboardApplication` と出れば起動できている。
+今はバックエンド単体で動作確認するため、データベースに接続しない設定にしている。
+`bootRun` のログに `Started TaskboardApplication` と出れば起動できている。
+接続するときは `application.properties` に接続設定を戻す。
