@@ -13,14 +13,14 @@
 2つのターミナルで、それぞれ実行する。
 
 ```powershell
-cd backend; .\mvnw.cmd spring-boot:run
+cd backend; .\gradlew.bat bootRun
 ```
 
 ```powershell
 cd frontend; npm run dev
 ```
 
-ブラウザで http://localhost:5173/ を開き、「サーバー：接続できました」と出れば起動できている。
+ブラウザで http://localhost:5173/ を開くと画面が表示される。
 
 ## データベースなしで起動する
 
@@ -28,7 +28,7 @@ cd frontend; npm run dev
 
 ```powershell
 cd backend
-.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=nodb"
+.\gradlew.bat bootRun --args="--spring.profiles.active=nodb"
 ```
 
-http://localhost:8080/api/health を開き、`{"status":"ok"}` が出れば起動できている。
+ログに `Started TaskboardApplication` と出れば起動できている。
