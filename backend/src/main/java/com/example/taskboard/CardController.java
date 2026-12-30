@@ -1,0 +1,69 @@
+package com.example.taskboard;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Objects;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api")
+public class CardController {
+
+	private final CardService service;
+
+	public CardController(CardService service) {
+		this.service = service;
+	}
+
+	record NewCard(
+			// 全角の空白だけのタスク名も不可にする
+			@NotNull @Pattern(regexp = "(?sU).*\\S.*") String title,
+			String description,
+			@Pattern(regexp = "todo|doing|done") String status,
+			@Pattern(regexp = "high|mid|low") String priority,
+			LocalDate dueDate) {
+	}
+
+	record CardJson(String id, String title, String description, String dueDate, String priority) {
+
+		static CardJson of(Card card) {
+			return new CardJson(String.valueOf(card.getId()), card.getTitle(), card.getDescription(),
+					Objects.toString(card.getDueDate(), ""), card.getPriority());
+		}
+	}
+
+	record Board(List<CardJson> todo, List<CardJson> doing, List<CardJson> done) {
+	}
+
+	@GetMapping("/board")
+	Board board() {
+		List<Card> cards = service.findAll();
+		return new Board(column(cards, "todo"), column(cards, "doing"), column(cards, "done"));
+	}
+
+	@PostMapping("/cards")
+	@ResponseStatus(HttpStatus.CREATED)
+	CardJson add(@Valid @RequestBody NewCard request) {
+		return CardJson.of(service.add(
+				request.title(),
+				Objects.requireNonNullElse(request.description(), ""),
+				Objects.requireNonNullElse(request.status(), "todo"),
+				Objects.requireNonNullElse(request.priority(), "mid"),
+				request.dueDate()));
+	}
+
+	private static List<CardJson> column(List<Card> cards, String status) {
+		return cards.stream().filter(card -> card.getStatus().equals(status)).map(CardJson::of).toList();
+	}
+}

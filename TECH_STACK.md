@@ -16,7 +16,7 @@
 
 | 技術 | 版 |
 | --- | --- |
-| PostgreSQL | **18.7** |
+| PostgreSQL（Docker イメージ `postgres:18`） | **18** |
 
 ## フロントエンド
 
