@@ -1,16 +1,36 @@
-# React + Vite
+# フロントエンド
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+タスク管理アプリの画面。React と Vite で作る。今は、かんばんボードの表示と検索ができる（追加、編集、削除、移動はまだない）。
 
-Currently, two official plugins are available:
+## 起動
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+先にデータベースとバックエンドを起動する（[ルートの README](../README.md)）。
 
-## React Compiler
+```powershell
+npm install   # 最初の1回
+npm run dev   # http://localhost:5173/
+```
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+| コマンド | 内容 |
+| --- | --- |
+| `npm run lint` | コードの確認 |
+| `npm run build` | 配布用の組み立て |
 
-## Expanding the Oxlint configuration
+## ファイル
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+| ファイル | 役割 |
+| --- | --- |
+| `src/main.jsx` | 起点 |
+| `src/App.jsx` | 検索条件と取得結果を持つ。取得に失敗したらエラーを表示する |
+| `src/SearchForm.jsx` | キーワード、状態、優先順位の入力欄 |
+| `src/Board.jsx` | カードを状態ごとの3列に分ける |
+| `src/Card.jsx` | カード1枚。期限切れは赤色と ⚠ で表示する |
+| `src/api.js` | API の呼び出し |
+| `src/constants.js` | 状態と優先順位の表示名 |
+| `src/index.css` | 見た目 |
+
+## 使う API
+
+`GET /api/cards?keyword=&status=&priority=`
+
+開発中は、`/api` への通信を Vite がバックエンド（`127.0.0.1:8080`）へ中継する（`vite.config.js`）。
