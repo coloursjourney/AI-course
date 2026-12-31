@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>タスク管理アプリ（試作品）</title>
+  <style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 16px;
+  font-family: "Yu Gothic UI", "Meiryo", sans-serif;
+  color: #4a4458;
+  background: linear-gradient(135deg, #fff7f0, #f3f0ff) fixed;
+  min-height: 100vh;
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+h1 { font-size: 20px; margin: 0; }
+h1 small { font-size: 12px; font-weight: normal; color: #616e7c; }
+
+button {
+  font: inherit;
+  padding: 4px 10px;
+  border: 1px solid #bcccdc;
+  border-radius: 6px;
+  background: #fff;
+  cursor: pointer;
+}
+button:hover { background: #e4e7eb; }
+button.primary { background: #8b7fd6; border-color: #8b7fd6; color: #fff; }
+
+.board { display: grid; grid-template-columns: repeat(3, minmax(220px, 1fr)); gap: 12px; margin-top: 16px; overflow-x: auto; align-items: start; }
+.column { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 8px; min-height: 240px; }
+.column.todo { background: #e3f0fc; }
+.column.doing { background: #fff1d6; }
+.column.done { background: #e2f5e6; }
+.column h2 { font-size: 16px; margin: 0; }
+.column.drop-over { outline: 3px dashed #8b7fd6; }
+.sort-buttons { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.sort-buttons button { font-size: 13px; padding: 2px 12px; border-radius: 14px; border-color: #d5cfe8; }
+.sort-buttons button[aria-pressed="true"] { background: #8b7fd6; border-color: #8b7fd6; color: #fff; }
+select { font: inherit; padding: 4px 8px; border: 1px solid #d5cfe8; border-radius: 6px; background: #fff; }
+.priority { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 10px; margin-right: 8px; }
+.priority.high { background: #ffd9de; color: #a3324a; }
+.priority.mid { background: #ffeab5; color: #7a5600; }
+.priority.low { background: #d8eefc; color: #23628a; }
+.cell-body { display: flex; flex-direction: column; gap: 8px; }
+
+.card {
+  padding: 8px;
+  border: 1px solid #e3deef;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .12);
+  cursor: grab;
+  overflow-wrap: anywhere;
+}
+.card.overdue { background: #fde2e2; border-color: #c81e1e; color: #9b1c1c; }
+.card.dragging { opacity: .4; }
+.card-title { font-weight: bold; }
+.card-due { font-size: 12px; }
+.card-buttons { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.card-buttons button { font-size: 12px; padding: 2px 6px; color: #1f2933; }
+
+.add-button { align-self: stretch; color: #616e7c; border-style: dashed; }
+
+dialog { width: min(420px, 90vw); border: 1px solid #bcccdc; border-radius: 10px; }
+dialog::backdrop { background: rgba(0, 0, 0, .4); }
+dialog h2 { font-size: 18px; margin-top: 0; }
+dialog label { display: block; margin-bottom: 10px; }
+dialog input, dialog textarea, dialog select { display: block; width: 100%; font: inherit; padding: 4px 6px; margin-top: 4px; }
+#title-error { color: #c81e1e; margin: -4px 0 10px; font-size: 13px; }
+.dialog-buttons { display: flex; justify-content: flex-end; gap: 8px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>タスク管理アプリ <small>試作品</small></h1>
+    <div>
+      <button type="button" id="save-file">ファイルに保存</button>
+      <button type="button" id="load-file">ファイルから読み込む</button>
+      <input type="file" id="file-input" accept=".json,application/json" hidden>
+    </div>
+  </header>
+
+  <main id="board" class="board"></main>
+
+  <dialog id="card-dialog">
+    <form id="card-form" method="dialog">
+      <h2 id="dialog-title"></h2>
+      <label>タスク名（必須）
+        <input type="text" id="input-title">
+      </label>
+      <p id="title-error" hidden>タスク名を入力してください</p>
+      <label>説明
+        <textarea id="input-description" rows="4"></textarea>
+      </label>
+      <label>優先順位
+        <select id="input-priority">
+          <option value="high">高</option>
+          <option value="mid">中</option>
+          <option value="low">低</option>
+        </select>
+      </label>
+      <label>期限
+        <input type="date" id="input-due">
+      </label>
+      <div class="dialog-buttons">
+        <button type="submit" class="primary">保存</button>
+        <button type="button" id="cancel">キャンセル</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+'use strict';
+
+const STATUSES = [['todo', '未着手'], ['doing', '作業中'], ['done', '完了']];
+
+// ---- 日付（YYYY-MM-DD の文字列で扱う） ----
+function toKey(date) {
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${date.getFullYear()}-${m}-${d}`;
+}
+
+function addDays(date, days) {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
+}
+
+const shortDate = (key) => `${Number(key.slice(5, 7))}/${Number(key.slice(8))}`;
+
+const PRIORITIES = { high: '高', mid: '中', low: '低' };
+
+// 表示用の並び替え（保存している順番は変えない）
+function sortCards(cards, mode) {
+  if (mode === 'manual') return cards;
+  const rank = (c) => Object.keys(PRIORITIES).indexOf(c.priority);
+  const due = (c) => c.dueDate || '9999-99-99'; // 期限なしは最後
+  const byDue = (a, b) => due(a).localeCompare(due(b));
+  const byPriority = (a, b) => rank(a) - rank(b);
+  return [...cards].sort(mode === 'due'
+    ? (a, b) => byDue(a, b) || byPriority(a, b)
+    : (a, b) => byPriority(a, b) || byDue(a, b));
+}
+
+// ---- データ（データ設計と同じ形） ----
+// 本番のデータ（taskBoard）と混ざらないように、試作品は別のキーを使う
+const STORAGE_KEY = 'taskBoardPrototype';
+
+// 正しい形でなければ例外を投げる
+function parseData(text) {
+  const data = JSON.parse(text);
+  const ids = new Set();
+  for (const [status] of STATUSES) {
+    if (!Array.isArray(data?.[status])) throw new Error('形式が違います');
+    for (const c of data[status]) {
+      // 優先順位がない以前のデータは「中」にする
+      if (c && c.priority === undefined) c.priority = 'mid';
+      const ok = c && typeof c.id === 'string' && c.id !== '' && !ids.has(c.id)
+        && typeof c.title === 'string' && c.title.trim() !== ''
+        && typeof c.description === 'string'
+        && typeof c.dueDate === 'string' && /^(\d{4}-\d{2}-\d{2})?$/.test(c.dueDate);
+      if (!ok || !Object.hasOwn(PRIORITIES, c.priority)) throw new Error('カードの形式が違います');
+      ids.add(c.id);
+    }
+  }
+  return { todo: data.todo, doing: data.doing, done: data.done };
+}
+function sampleData(today) {
+  const day = (n) => toKey(addDays(today, n));
+  const card = (id, title, description, dueDate, priority) => ({ id, title, description, dueDate, priority });
+  return {
+    todo: [card('1', '資料を作る', '発表用のスライドを作る', day(2), 'high'), card('2', '読書', '', '', 'low')],
+    doing: [card('3', '本を返す', '図書館へ返却する', day(-3), 'mid')],
+    done: [card('4', '部屋の掃除', '', day(1), 'mid')],
+  };
+}
+
+const isOverdue = (card, status, todayKey) =>
+  status !== 'done' && card.dueDate !== '' && card.dueDate < todayKey;
+
+function findCard(data, id) {
+  for (const [status] of STATUSES) {
+    const index = data[status].findIndex((c) => c.id === id);
+    if (index >= 0) return { status, index, card: data[status][index] };
+  }
+  return null;
+}
+
+// beforeId のカードの前へ移動する。null なら末尾へ
+function moveCard(data, id, status, beforeId) {
+  const found = findCard(data, id);
+  if (!found || id === beforeId) return;
+  data[found.status].splice(found.index, 1);
+  const list = data[status];
+  const index = list.findIndex((c) => c.id === beforeId);
+  list.splice(index < 0 ? list.length : index, 0, found.card);
+}
+
+// ---- 画面 ----
+function start() {
+  const $ = (id) => document.getElementById(id);
+  let data = sampleData(new Date());
+  let canSave = true; // 保存データが壊れているときは上書きしない
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved !== null) data = parseData(saved);
+  } catch {
+    canSave = false;
+    alert('保存データを読み込めません。データを残すため、自動保存を止めます。');
+  }
+
+  function save() {
+    if (!canSave) return;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    } catch {
+      alert('ブラウザに保存できませんでした。「ファイルに保存」で控えを取ってください。');
+    }
+  }
+
+  function changed() {
+    save();
+    render();
+  }
+  const sortModes = { todo: 'manual', doing: 'manual', done: 'manual' }; // 列ごとの並び順
+  let editing = null; // { id } は編集、{ status } は追加
+
+  function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text; // 文字はHTMLとして実行しない
+    return node;
+  }
+
+  function button(text, onClick, className) {
+    const node = el('button', className, text);
+    node.type = 'button';
+    node.addEventListener('click', onClick);
+    return node;
+  }
+
+  function openDialog(target, values) {
+    editing = target;
+    $('dialog-title').textContent = target.id ? 'カードの編集' : 'カードの追加';
+    $('input-title').value = values.title;
+    $('input-description').value = values.description;
+    $('input-due').value = values.dueDate;
+    $('input-priority').value = values.priority;
+    $('title-error').hidden = true;
+    $('card-dialog').showModal();
+  }
+
+  function cardElement(card, status, todayKey) {
+    const overdue = isOverdue(card, status, todayKey);
+    const node = el('div', overdue ? 'card overdue' : 'card');
+    node.draggable = true;
+    node.dataset.id = card.id;
+    node.append(el('div', 'card-title', (overdue ? '⚠ ' : '') + card.title));
+    const info = el('div', 'card-due');
+    info.append(el('span', `priority ${card.priority}`, '優先：' + PRIORITIES[card.priority]));
+    if (card.dueDate !== '') info.append('期限：' + shortDate(card.dueDate));
+    node.append(info);
+    const buttons = el('div', 'card-buttons');
+    buttons.append(
+      button('編集', () => openDialog({ id: card.id }, card)),
+      button('削除', () => {
+        if (!confirm('このカードを削除しますか？')) return;
+        const found = findCard(data, card.id);
+        data[found.status].splice(found.index, 1);
+        changed();
+      }),
+    );
+    node.append(buttons);
+    node.addEventListener('dragstart', (e) => {
+      e.dataTransfer.setData('text/plain', card.id);
+      node.classList.add('dragging');
+    });
+    node.addEventListener('dragend', () => node.classList.remove('dragging'));
+    return node;
+  }
+
+  function columnElement(status, label, todayKey) {
+    const column = el('section', `column ${status}`);
+    const body = el('div', 'cell-body');
+    sortCards(data[status], sortModes[status]).forEach((c) => body.append(cardElement(c, status, todayKey)));
+    const sorts = el('div', 'sort-buttons');
+    sorts.append('並び順');
+    [['priority', '優先順位'], ['due', '期限']].forEach(([mode, text]) => {
+      // 押してあるボタンをもう一度押すと、手動の順番に戻る
+      const node = button(text, () => {
+        sortModes[status] = sortModes[status] === mode ? 'manual' : mode;
+        render();
+      });
+      node.setAttribute('aria-pressed', sortModes[status] === mode);
+      sorts.append(node);
+    });
+    column.append(
+      el('h2', '', `${label}（${data[status].length}件）`),
+      sorts,
+      body,
+      button('＋ 追加', () => openDialog({ status }, { title: '', description: '', dueDate: '', priority: 'mid' }), 'add-button'),
+    );
+    column.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      column.classList.add('drop-over');
+    });
+    column.addEventListener('dragleave', (e) => {
+      if (!column.contains(e.relatedTarget)) column.classList.remove('drop-over');
+    });
+    column.addEventListener('drop', (e) => {
+      e.preventDefault();
+      column.classList.remove('drop-over');
+      const id = e.dataTransfer.getData('text/plain');
+      // 落とした位置より下にある最初のカードの前に入れる
+      const before = [...body.querySelectorAll('.card')].find((n) => {
+        const rect = n.getBoundingClientRect();
+        return n.dataset.id !== id && e.clientY < rect.top + rect.height / 2;
+      });
+      const manual = sortModes[status] === 'manual';
+      // 並び替え中は、列の中の順番を変えない
+      if (!manual && findCard(data, id)?.status === status) return;
+      moveCard(data, id, status, manual && before ? before.dataset.id : null);
+      changed();
+    });
+    return column;
+  }
+
+  function render() {
+    const todayKey = toKey(new Date());
+    $('board').replaceChildren(...STATUSES.map(([status, label]) => columnElement(status, label, todayKey)));
+  }
+
+  $('card-form').addEventListener('submit', (e) => {
+    const title = $('input-title').value.trim();
+    if (!title) {
+      e.preventDefault();
+      $('title-error').hidden = false;
+      return;
+    }
+    const values = { title, description: $('input-description').value, dueDate: $('input-due').value, priority: $('input-priority').value };
+    if (editing.id) Object.assign(findCard(data, editing.id).card, values);
+    else data[editing.status].push({ id: String(Date.now()), ...values });
+    changed();
+  });
+  $('cancel').addEventListener('click', () => $('card-dialog').close());
+
+  $('save-file').addEventListener('click', () => {
+    const link = el('a');
+    link.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+    link.download = `taskBoard_${toKey(new Date()).replaceAll('-', '')}.json`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  });
+  $('load-file').addEventListener('click', () => $('file-input').click());
+  $('file-input').addEventListener('change', async () => {
+    const file = $('file-input').files[0];
+    $('file-input').value = ''; // 同じファイルをもう一度選べるようにする
+    if (!file) return;
+    let loaded;
+    try {
+      loaded = parseData(await file.text());
+    } catch {
+      alert('正しいファイルではありません。今の内容は変えていません。');
+      return;
+    }
+    if (!confirm('今の内容をファイルの内容に置き換えます。よろしいですか？')) return;
+    data = loaded;
+    canSave = true;
+    changed();
+  });
+
+  render();
+}
+
+if (typeof document !== 'undefined') start();
+else module.exports = { toKey, addDays, sampleData, isOverdue, moveCard, findCard, parseData, sortCards };
+  </script>
+</body>
+</html>
