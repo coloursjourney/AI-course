@@ -44,4 +44,21 @@ docker compose exec db psql -U taskboard -c "select * from cards"   # 中身を�
 `docker compose down -v` を実行すると、保存したデータも消える。
 `.env` のパスワードは最初の起動で登録されるため、後から書き換えても変わらない。
 
+### テストデータと検索の確認
+
+バックエンドを一度起動してテーブルを作ってから、テストデータを投入する（何度実行してもよい）。
+
+```powershell
+docker compose cp docker/seed.sql db:/tmp/seed.sql
+docker compose exec db psql -U taskboard -v ON_ERROR_STOP=1 -f /tmp/seed.sql
+```
+
+API で取得する。日本語の検索語は URL エンコードする（`%E8%B3%87%E6%96%99` は「資料」）。
+
+```powershell
+curl.exe "http://localhost:8080/api/cards?keyword=%E8%B3%87%E6%96%99"
+curl.exe "http://localhost:8080/api/cards?status=doing&priority=high"
+curl.exe "http://localhost:8080/api/cards/1"   # id は上の結果にある値
+```
+
 バックエンドのテスト（`cd backend; .\gradlew.bat test`）も、データベースを起動してから実行する。

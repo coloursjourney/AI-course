@@ -10,11 +10,14 @@ import jakarta.validation.constraints.Pattern;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/api")
@@ -50,6 +53,30 @@ public class CardController {
 	Board board() {
 		List<Card> cards = service.findAll();
 		return new Board(column(cards, "todo"), column(cards, "doing"), column(cards, "done"));
+	}
+
+	// 条件に合うカードは列に分けずに返すため、状態も含める
+	record CardDetail(String id, String title, String description, String status, String dueDate, String priority) {
+
+		static CardDetail of(Card card) {
+			return new CardDetail(String.valueOf(card.getId()), card.getTitle(), card.getDescription(),
+					card.getStatus(), Objects.toString(card.getDueDate(), ""), card.getPriority());
+		}
+	}
+
+	@GetMapping("/cards")
+	List<CardDetail> search(
+			@RequestParam(required = false) String keyword,
+			@RequestParam(required = false) @Pattern(regexp = "todo|doing|done") String status,
+			@RequestParam(required = false) @Pattern(regexp = "high|mid|low") String priority) {
+		return service.search(keyword, status, priority).stream().map(CardDetail::of).toList();
+	}
+
+	@GetMapping("/cards/{id}")
+	CardDetail find(@PathVariable long id) {
+		return service.find(id)
+				.map(CardDetail::of)
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 	}
 
 	@PostMapping("/cards")

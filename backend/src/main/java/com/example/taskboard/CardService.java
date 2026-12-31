@@ -1,8 +1,12 @@
 package com.example.taskboard;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,6 +22,31 @@ public class CardService {
 	@Transactional(readOnly = true)
 	public List<Card> findAll() {
 		return repository.findAllByOrderByPositionAscIdAsc();
+	}
+
+	@Transactional(readOnly = true)
+	public Optional<Card> find(long id) {
+		return repository.findById(id);
+	}
+
+	/** 指定された条件をすべて満たすカードを返す。null か空の条件は使わない。 */
+	@Transactional(readOnly = true)
+	public List<Card> search(String keyword, String status, String priority) {
+		List<Specification<Card>> conditions = new ArrayList<>();
+		if (keyword != null && !keyword.isEmpty()) {
+			// % と _ は、普通の文字として探す
+			String pattern = "%" + keyword.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
+			conditions.add((card, query, cb) -> cb.or(
+					cb.like(cb.lower(card.get("title")), cb.lower(cb.literal(pattern)), '\\'),
+					cb.like(cb.lower(card.get("description")), cb.lower(cb.literal(pattern)), '\\')));
+		}
+		if (status != null && !status.isEmpty()) {
+			conditions.add((card, query, cb) -> cb.equal(card.get("status"), status));
+		}
+		if (priority != null && !priority.isEmpty()) {
+			conditions.add((card, query, cb) -> cb.equal(card.get("priority"), priority));
+		}
+		return repository.findAll(Specification.allOf(conditions), Sort.by("status", "position", "id"));
 	}
 
 	/** 列の一番下にカードを追加する。 */
