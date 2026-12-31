@@ -2,6 +2,15 @@
 
 使う技術の版は [TECH_STACK.md](TECH_STACK.md)、文書は `docs/`、画面の試作品は `prototype/index.html`。
 
+## 開発の流れ
+
+1. Issue を登録する
+2. 最新の main から `feature/#<Issue番号>-<短い説明>` ブランチを作る
+3. 日本語でコミットしてプッシュする
+4. PR を作り、内容を確認してマージする（main への直接プッシュはできない）
+
+詳しいルールは [CLAUDE.md](CLAUDE.md)。
+
 ## 最初の準備
 
 1. JDK 25、Node.js、Docker Desktop を導入する
