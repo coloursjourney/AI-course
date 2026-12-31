@@ -1,6 +1,194 @@
 # タスク管理アプリ
 
-使う技術の版は [TECH_STACK.md](TECH_STACK.md)、文書は `docs/`、画面の試作品は `prototype/index.html`。
+タスクを「未着手」「作業中」「完了」の3列で確認する、Trello 風のアプリ。自分のパソコンで起動して、1人で使う。
+
+## 目次
+
+- [実装の状況](#実装の状況)
+- [構成](#構成)
+- [最初の準備](#最初の準備)
+- [起動と停止](#起動と停止)
+- [フロントエンド](#フロントエンド)
+- [バックエンド](#バックエンド)
+- [データベース](#データベース)
+- [テストと確認](#テストと確認)
+- [文書](#文書)
+- [開発の流れ](#開発の流れ)
+
+## 実装の状況
+
+番号は[要件定義](docs/要件定義.md)の機能要件。
+
+| No. | 機能 | 画面 | API |
+| --- | --- | --- | --- |
+| F-1 | 状況の一覧表示（3列と件数） | できた | できた |
+| F-2 | カードの移動 | まだ | まだ |
+| F-3 | カードの追加 | まだ | できた |
+| F-4 | 期限の設定 | 表示のみ | 追加時に設定できる |
+| F-5 | データの保存 | 表示のみ（画面から変更できない） | 追加分を保存できる |
+| F-6 | カードの編集 | まだ | まだ |
+| F-7 | カードの削除 | まだ | まだ |
+| F-8 | 期限切れの警告 | できた | ―（画面で判定） |
+| F-9 | 順番の入れ替え | まだ | まだ |
+| F-10 | ファイルへの保存 | まだ | ―（画面で作る） |
+| F-11 | ファイルからの読み込み | まだ | まだ |
+| F-14 | 優先順位の設定 | 表示のみ | 追加時に設定できる |
+| F-15 | 並び替え | まだ | ―（画面で並び替える） |
+| F-16 | カードの検索 | できた | できた |
+
+## 構成
+
+```text
+ブラウザ
+   │  http://localhost:5173
+フロントエンド（React + Vite）
+   │  /api を中継
+バックエンド（Spring Boot、localhost:8080）
+   │  Spring Data JPA
+データベース（PostgreSQL、Docker、localhost:5433）
+```
+
+| 分類 | 使う技術 |
+| --- | --- |
+| フロントエンド | React 19、Vite 8（JavaScript） |
+| バックエンド | Java 25、Spring Boot 4.2 |
+| データベース | PostgreSQL 18、Flyway |
+
+詳しい版は [TECH_STACK.md](TECH_STACK.md)。
+
+| フォルダ | 内容 |
+| --- | --- |
+| `frontend/` | 画面（React） |
+| `backend/` | API（Spring Boot） |
+| `docker/` | テスト用データベースの作成と、テストデータの SQL |
+| `scripts/` | 開発用のスクリプト |
+| `docs/` | 文書 |
+| `prototype/` | 画面のイメージ確認用の試作品 |
+
+## 最初の準備
+
+1. JDK 25、Node.js、Docker Desktop を導入する
+2. `.env.example` を `.env` にコピーして、`DB_PASSWORD` に好きなパスワードを英数字で設定する（`.env` は Git に入れない）
+3. `frontend` フォルダで `npm install` を実行する
+
+## 起動と停止
+
+ポートは固定で、別のポートでは起動しない。使われていたら、次で空ける。
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/stop-dev-ports.ps1
+```
+
+1. Docker Desktop を起動し、リポジトリのルートでデータベースを起動する
+
+   ```powershell
+   docker compose up -d --wait
+   ```
+
+2. 別々のターミナルで、バックエンドとフロントエンドを起動する
+
+   ```powershell
+   cd backend; .\gradlew.bat bootRun
+   ```
+
+   ```powershell
+   cd frontend; npm run dev
+   ```
+
+3. ブラウザで http://localhost:5173/ を開く
+
+停止するときは、各ターミナルで Ctrl+C を押し、`docker compose stop` を実行する。
+
+## フロントエンド
+
+開くと全カードが3列に表示される。
+
+- 各列の見出しに、表示中の件数が出る
+- カードには、タスク名、優先順位、期限（設定した場合）が出る
+- 期限を過ぎた「完了」以外のカードは、赤色と ⚠ で表示する
+- キーワード、状態、優先順位で検索できる。「クリア」で全件に戻る
+- 取得に失敗すると、エラーを表示する
+
+画面は自動では更新されないので、データを直接変えたときは再読み込みする。
+
+ファイルの役割は [frontend/README.md](frontend/README.md)。
+
+## バックエンド
+
+| メソッドとパス | 内容 |
+| --- | --- |
+| `GET /api/board` | 全カードを状態ごとに取得する |
+| `GET /api/cards` | カードを検索する |
+| `GET /api/cards/{id}` | カードを1件取得する |
+| `POST /api/cards` | カードを追加する（列の一番下） |
+
+検索の条件はすべて任意で、指定したものをすべて満たすカードを返す。指定がなければ全件を返す。
+
+| 条件 | 内容 |
+| --- | --- |
+| `keyword` | タスク名か説明の部分一致（大文字と小文字を区別しない） |
+| `status` | `todo`（未着手）、`doing`（作業中）、`done`（完了） |
+| `priority` | `high`（高）、`mid`（中）、`low`（低） |
+
+追加で送る項目は次のとおり。
+
+| 項目 | 必須 | 内容 |
+| --- | --- | --- |
+| `title` | 必須 | 空白だけは不可 |
+| `description` | 任意 | 省略すると空文字 |
+| `status` | 任意 | 省略すると `todo` |
+| `priority` | 任意 | 省略すると `mid` |
+| `dueDate` | 任意 | `YYYY-MM-DD` |
+
+入力が正しくないときは 400、カードがないときは 404 を返す。サーバーは、このパソコンからの接続だけを受け付ける。
+
+呼び出しの例（日本語は URL エンコードする。`%E8%B3%87%E6%96%99` は「資料」）。
+
+```powershell
+curl.exe "http://localhost:8080/api/cards?keyword=%E8%B3%87%E6%96%99"
+curl.exe "http://localhost:8080/api/cards?status=doing&priority=high"
+```
+
+これから作る API は[データ設計](docs/データ設計.md)を参照する。
+
+## データベース
+
+テーブルは、バックエンドの起動時に Flyway が作る。項目は[データ設計](docs/データ設計.md)を参照する。
+
+```powershell
+docker compose stop                                               # 停止（データは残る）
+docker compose exec db psql -U taskboard -c "select * from cards"  # 中身を確認
+```
+
+- `docker compose down -v` を実行すると、保存したデータも消える
+- `.env` のパスワードは最初の起動で登録されるため、後から書き換えても変わらない
+
+テストデータは、バックエンドを一度起動した後に投入する。タスク名が「[テスト]」で始まるカードを入れ直すので、何度実行してもよい。
+
+```powershell
+docker compose cp docker/seed.sql db:/tmp/seed.sql
+docker compose exec db psql -U taskboard -v ON_ERROR_STOP=1 -f /tmp/seed.sql
+```
+
+## テストと確認
+
+| 対象 | コマンド |
+| --- | --- |
+| バックエンドのテスト（データベースの起動が必要） | `cd backend; .\gradlew.bat test` |
+| フロントエンドのコード確認 | `cd frontend; npm run lint` |
+| フロントエンドの組み立て | `cd frontend; npm run build` |
+
+## 文書
+
+| 文書 | 内容 |
+| --- | --- |
+| [要件定義](docs/要件定義.md) | 機能要件、ユースケース、非機能要件 |
+| [画面設計](docs/画面設計.md) | 画面と操作 |
+| [データ設計](docs/データ設計.md) | 項目、テーブル、API |
+| [技術スタック](docs/技術スタック.md) | 技術を選んだ理由 |
+| [版の一覧](TECH_STACK.md) | 使っている版 |
+| [実行計画書](docs/実行計画書.md) | 開発の段階 |
+| [READ機能の実装記録](docs/READ機能_実装記録.md) | 読み取り・検索の実装と確認結果 |
 
 ## 開発の流れ
 
@@ -10,55 +198,3 @@
 4. PR を作り、内容を確認してマージする（main への直接プッシュはできない）
 
 詳しいルールは [CLAUDE.md](CLAUDE.md)。
-
-## 最初の準備
-
-1. JDK 25、Node.js、Docker Desktop を導入する
-2. `.env.example` を `.env` にコピーして、`DB_PASSWORD` に好きなパスワードを英数字で設定する
-3. `frontend` フォルダで `npm install` を実行する
-
-## 開発中の起動
-
-データベースを起動してから（下記）、2つのターミナルで、それぞれ実行する。
-
-```powershell
-cd backend; .\gradlew.bat bootRun
-```
-
-```powershell
-cd frontend; npm run dev
-```
-
-ブラウザで http://localhost:5173/ を開くと画面が表示される。
-
-## データベース
-
-PostgreSQL は Docker で動かす（`localhost:5433`）。Docker Desktop を起動してから、このフォルダで実行する。
-
-```powershell
-docker compose up -d --wait   # 起動
-docker compose stop           # 停止（データは残る）
-docker compose exec db psql -U taskboard -c "select * from cards"   # 中身を確認
-```
-
-`docker compose down -v` を実行すると、保存したデータも消える。
-`.env` のパスワードは最初の起動で登録されるため、後から書き換えても変わらない。
-
-### テストデータと検索の確認
-
-バックエンドを一度起動してテーブルを作ってから、テストデータを投入する（何度実行してもよい）。
-
-```powershell
-docker compose cp docker/seed.sql db:/tmp/seed.sql
-docker compose exec db psql -U taskboard -v ON_ERROR_STOP=1 -f /tmp/seed.sql
-```
-
-API で取得する。日本語の検索語は URL エンコードする（`%E8%B3%87%E6%96%99` は「資料」）。
-
-```powershell
-curl.exe "http://localhost:8080/api/cards?keyword=%E8%B3%87%E6%96%99"
-curl.exe "http://localhost:8080/api/cards?status=doing&priority=high"
-curl.exe "http://localhost:8080/api/cards/1"   # id は上の結果にある値
-```
-
-バックエンドのテスト（`cd backend; .\gradlew.bat test`）も、データベースを起動してから実行する。
