@@ -48,13 +48,34 @@
 データベース（PostgreSQL、Docker、localhost:5433）
 ```
 
-| 分類 | 使う技術 |
-| --- | --- |
-| フロントエンド | React 19、Vite 8（JavaScript） |
-| バックエンド | Java 25、Spring Boot 4.2 |
-| データベース | PostgreSQL 18、Flyway |
+### 使う技術と版
 
-詳しい版は [TECH_STACK.md](TECH_STACK.md)。
+確認日：2027-01-01
+
+| 分類 | 技術 | 版 |
+| --- | --- | --- |
+| フロントエンド | Node.js | 26.15.1 |
+| フロントエンド | npm | 11.21.3 |
+| フロントエンド | React / React DOM | 19.3.1 |
+| フロントエンド | Vite | 8.4.6 |
+| フロントエンド | @vitejs/plugin-react | 6.4.0 |
+| フロントエンド | oxlint | 1.100.0 |
+| バックエンド | Java（Eclipse Temurin JDK） | 25.0.5.1（LTS） |
+| バックエンド | Spring Boot | 4.2.1 |
+| バックエンド | Gradle | 9.9.4 |
+| バックエンド | Spring Web MVC | 7.1.1 |
+| バックエンド | 組み込み Tomcat | 11.0.30 |
+| バックエンド | Spring Data JPA | 4.2.1 |
+| バックエンド | Hibernate ORM | 7.4.18 |
+| バックエンド | Hibernate Validator | 9.1.6 |
+| データベース | PostgreSQL | 18.7 |
+| データベース | Flyway | 12.11.0 |
+| データベース | PostgreSQL JDBC ドライバー | 42.7.15 |
+| 開発ツール | Git（Windows 版） | 2.56.1 |
+| 開発ツール | Docker Engine | 29.10.2 |
+| 開発ツール | Docker Compose | 5.8.1 |
+
+言語はフロントエンドが JavaScript（TypeScript は使っていない）、バックエンドが Java。版を上げたときは、この表と [TECH_STACK.md](TECH_STACK.md) の両方を直す。
 
 | フォルダ | 内容 |
 | --- | --- |
