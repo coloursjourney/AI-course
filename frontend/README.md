@@ -1,6 +1,6 @@
 # フロントエンド
 
-タスク管理アプリの画面。React と Vite で作る。今は、かんばんボードの表示、検索、カードの追加と編集、ドラッグ＆ドロップでの移動ができる（削除はまだない）。移動には `dnd-kit` を使う。
+タスク管理アプリの画面。React と Vite で作る。今は、かんばんボードの表示、検索、カードの追加、編集、削除、ドラッグ＆ドロップでの移動ができる。移動には `dnd-kit` を使う。
 
 ## 起動
 
@@ -36,5 +36,6 @@ npm run dev   # http://localhost:5173/
 - `POST /api/cards`
 - `PUT /api/cards/{id}`
 - `PUT /api/cards/{id}/position`
+- `DELETE /api/cards/{id}`
 
 開発中は、`/api` への通信を Vite がバックエンド（`127.0.0.1:8080`）へ中継する（`vite.config.js`）。

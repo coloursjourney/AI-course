@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { moveCard, searchCards } from './api.js'
+import { deleteCard, moveCard, searchCards } from './api.js'
 import Board from './Board.jsx'
 import CardDialog from './CardDialog.jsx'
 import SearchForm from './SearchForm.jsx'
@@ -19,7 +19,7 @@ export default function App() {
   const [error, setError] = useState(false)
   const [editing, setEditing] = useState(null) // { card } は編集、{ status } は追加、null は閉じている
   const [moving, setMoving] = useState(false)
-  const [moveError, setMoveError] = useState(false)
+  const [failure, setFailure] = useState('') // 移動や削除に失敗したときの案内
 
   // 絞り込み中は、表示していないカードとの順番が分からないので動かせない
   const filtered = Object.values(conditions).some((value) => value !== '')
@@ -34,14 +34,25 @@ export default function App() {
   const move = async (id, to) => {
     setCards(moved(cards, id, to))
     setMoving(true)
-    setMoveError(false)
+    setFailure('')
     try {
       await moveCard(id, to.status, to.position)
     } catch {
-      setMoveError(true)
+      setFailure('移動を保存できませんでした。もう一度お試しください。')
     }
     setMoving(false)
     reload() // 失敗した場合も、保存されている並びに戻す
+  }
+
+  const remove = async (card) => {
+    if (!window.confirm(`「${card.title}」を削除しますか？`)) return
+    setFailure('')
+    try {
+      await deleteCard(card.id)
+    } catch {
+      setFailure('削除できませんでした。もう一度お試しください。')
+    }
+    reload()
   }
 
   useEffect(() => {
@@ -69,7 +80,7 @@ export default function App() {
           カードを取得できませんでした。データベースとバックエンドが起動しているか確認して、もう一度検索してください。
         </p>
       )}
-      {moveError && <p className="error" role="alert">移動を保存できませんでした。もう一度お試しください。</p>}
+      {failure && <p className="error" role="alert">{failure}</p>}
       {filtered && <p className="note">検索中はカードを移動できません。移動するには「クリア」を押してください。</p>}
       {!error && cards === null && <p>読み込み中…</p>}
       {cards !== null && (
@@ -78,6 +89,7 @@ export default function App() {
           draggable={!filtered && !moving}
           onAdd={(status) => setEditing({ status })}
           onEdit={(card) => setEditing({ card })}
+          onDelete={remove}
           onMove={move}
         />
       )}

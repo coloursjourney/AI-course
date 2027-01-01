@@ -79,6 +79,19 @@ public class CardService {
 		return found;
 	}
 
+	/** カードを削除し、同じ列の順番を詰める。カードがなければ false。 */
+	@Transactional
+	public boolean delete(long id) {
+		Optional<Card> found = repository.findById(id);
+		found.ifPresent(card -> {
+			List<Card> cards = column(card.getStatus());
+			cards.remove(card);
+			repository.delete(card);
+			renumber(cards, card.getStatus());
+		});
+		return found.isPresent();
+	}
+
 	private List<Card> column(String status) {
 		return new ArrayList<>(repository.findByStatusOrderByPositionAscIdAsc(status));
 	}

@@ -10,7 +10,7 @@ function todayKey() {
   return `${now.getFullYear()}-${month}-${day}`
 }
 
-export default function Card({ card, draggable, onEdit }) {
+export default function Card({ card, draggable, onEdit, onDelete }) {
   const overdue = card.status !== 'done' && card.dueDate !== '' && card.dueDate < todayKey()
   const { setNodeRef, attributes, listeners, transform, transition, isDragging } =
     useSortable({ id: card.id, disabled: !draggable })
@@ -28,9 +28,10 @@ export default function Card({ card, draggable, onEdit }) {
         <span className={`priority ${card.priority}`}>優先：{PRIORITIES[card.priority]}</span>
         {card.dueDate !== '' && `期限：${Number(card.dueDate.slice(5, 7))}/${Number(card.dueDate.slice(8))}`}
       </div>
-      <button type="button" className="edit-button" onClick={() => onEdit(card)} onPointerDown={stop} onKeyDown={stop}>
-        編集
-      </button>
+      <div className="card-buttons">
+        <button type="button" onClick={() => onEdit(card)} onPointerDown={stop} onKeyDown={stop}>編集</button>
+        <button type="button" onClick={() => onDelete(card)} onPointerDown={stop} onKeyDown={stop}>削除</button>
+      </div>
     </article>
   )
 }

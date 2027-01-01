@@ -21,7 +21,7 @@ function sortCards(cards, mode) {
 // 並び替え中は、ドラッグ中にほかのカードをよけさせない
 const keepOrder = () => null
 
-function Column({ status, label, cards, sortMode, draggable, onToggleSort, onAdd, onEdit }) {
+function Column({ status, label, cards, sortMode, draggable, onToggleSort, onAdd, onEdit, onDelete }) {
   // カードがない場所に落としても移動できるように、列も落とし先にする
   const { setNodeRef } = useDroppable({ id: status })
   const shown = sortCards(cards, sortMode)
@@ -39,7 +39,9 @@ function Column({ status, label, cards, sortMode, draggable, onToggleSort, onAdd
         ))}
       </div>
       <SortableContext items={shown.map((card) => card.id)} strategy={sorted ? keepOrder : verticalListSortingStrategy}>
-        {shown.map((card) => <Card key={card.id} card={card} draggable={draggable} onEdit={onEdit} />)}
+        {shown.map((card) => (
+          <Card key={card.id} card={card} draggable={draggable} onEdit={onEdit} onDelete={onDelete} />
+        ))}
       </SortableContext>
       <button type="button" className="add-button" onClick={() => onAdd(status)}>＋ 追加</button>
     </section>
@@ -66,7 +68,7 @@ function destination(cards, sortModes, active, over) {
   return { status, position }
 }
 
-export default function Board({ cards, draggable, onAdd, onEdit, onMove }) {
+export default function Board({ cards, draggable, onAdd, onEdit, onDelete, onMove }) {
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
@@ -98,6 +100,7 @@ export default function Board({ cards, draggable, onAdd, onEdit, onMove }) {
             onToggleSort={toggleSort}
             onAdd={onAdd}
             onEdit={onEdit}
+            onDelete={onDelete}
           />
         ))}
       </div>
