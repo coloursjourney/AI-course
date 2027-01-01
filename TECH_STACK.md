@@ -38,6 +38,9 @@
 | Vite | **8.4.6** | `frontend/package-lock.json` |
 | @vitejs/plugin-react | **6.4.0** | `frontend/package-lock.json` |
 | oxlint | **1.100.0** | `frontend/package-lock.json` |
+| Vitest | **5.1.2** | `frontend/package-lock.json` |
+| React Testing Library | **16.3.3** | `frontend/package-lock.json` |
+| jsdom | **31.3.0** | `frontend/package-lock.json` |
 | @dnd-kit/core | **6.3.1** | `frontend/package-lock.json` |
 | @dnd-kit/sortable | **10.0.0** | `frontend/package-lock.json` |
 | @dnd-kit/utilities | **3.2.2** | `frontend/package-lock.json` |

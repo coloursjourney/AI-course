@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { deleteCard, moveCard, searchCards } from './api.js'
 import Board from './Board.jsx'
 import CardDialog from './CardDialog.jsx'
+import FileButtons from './FileButtons.jsx'
 import SearchForm from './SearchForm.jsx'
 
 // 移動した後の並びを作る（保存を待たずに画面へ反映する）
@@ -45,7 +46,7 @@ export default function App() {
   }
 
   const remove = async (card) => {
-    if (!window.confirm(`「${card.title}」を削除しますか？`)) return
+    if (!window.confirm('このカードを削除しますか？')) return
     setFailure('')
     try {
       await deleteCard(card.id)
@@ -73,7 +74,10 @@ export default function App() {
 
   return (
     <main>
-      <h1>タスク管理アプリ</h1>
+      <header>
+        <h1>タスク管理アプリ</h1>
+        <FileButtons onLoaded={reload} onError={setFailure} />
+      </header>
       <SearchForm onSearch={setConditions} />
       {error && (
         <p className="error" role="alert">

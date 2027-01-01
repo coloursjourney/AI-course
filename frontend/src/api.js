@@ -8,6 +8,14 @@ async function send(method, path, body) {
   return response.json()
 }
 
+export async function fetchBoard() {
+  const response = await fetch('/api/board')
+  if (!response.ok) throw new Error(`HTTP ${response.status}`)
+  return response.json()
+}
+
+export const replaceBoard = (board) => send('PUT', '/api/board', board)
+
 export async function deleteCard(id) {
   const response = await fetch(`/api/cards/${id}`, { method: 'DELETE' })
   if (!response.ok) throw new Error(`HTTP ${response.status}`)

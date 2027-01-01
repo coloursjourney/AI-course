@@ -24,15 +24,15 @@
 | F-1 | 状況の一覧表示（3列と件数） | できた | できた |
 | F-2 | カードの移動 | できた | できた |
 | F-3 | カードの追加 | できた | できた |
-| F-4 | 期限の設定 | 追加時に設定できる | 追加時に設定できる |
-| F-5 | データの保存 | 追加・編集・移動を保存できる | 追加・編集・移動を保存できる |
+| F-4 | 期限の設定 | できた | できた |
+| F-5 | データの保存 | できた | できた |
 | F-6 | カードの編集 | できた | できた |
 | F-7 | カードの削除 | できた | できた |
 | F-8 | 期限切れの警告 | できた | ―（画面で判定） |
 | F-9 | 順番の入れ替え | できた | できた |
-| F-10 | ファイルへの保存 | まだ | ―（画面で作る） |
-| F-11 | ファイルからの読み込み | まだ | まだ |
-| F-14 | 優先順位の設定 | 追加時に設定できる | 追加時に設定できる |
+| F-10 | ファイルへの保存 | できた | ―（画面で作る） |
+| F-11 | ファイルからの読み込み | できた | できた |
+| F-14 | 優先順位の設定 | できた | できた |
 | F-15 | 並び替え | できた | ―（画面で並び替える） |
 | F-16 | カードの検索 | できた | できた |
 
@@ -63,6 +63,9 @@
 | フロントエンド | @dnd-kit/utilities | 3.2.2 |
 | フロントエンド | @vitejs/plugin-react | 6.4.0 |
 | フロントエンド | oxlint | 1.100.0 |
+| フロントエンド | Vitest | 5.1.2 |
+| フロントエンド | React Testing Library | 16.3.3 |
+| フロントエンド | jsdom | 31.3.0 |
 | バックエンド | Java（Eclipse Temurin JDK） | 25.0.5.1（LTS） |
 | バックエンド | Spring Boot | 4.2.1 |
 | バックエンド | Gradle | 9.9.4 |
@@ -136,7 +139,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/stop-dev-ports.ps1
 - 各列の「＋ 追加」で、その列にカードを追加できる。タスク名は必須
 - カードの「編集」で、タスク名、説明、優先順位、期限を変更できる
 - カードの「削除」で、確認してから削除できる
-- ドラッグ＆ドロップで、別の列への移動と、列の中の順番の入れ替えができる。検索中は移動できない
+- カード右上の ⠿ をドラッグして、別の列への移動と、列の中の順番の入れ替えができる。検索中は移動できない
+- 並び順の選択はブラウザに保存され、開き直しても残る
+- 「ファイルに保存」で全カードを `taskBoard_YYYYMMDD.json` に保存し、「ファイルから読み込む」で置き換える（読み込む前に確認する）
 
 画面は自動では更新されないので、データを直接変えたときは再読み込みする。
 
@@ -153,6 +158,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/stop-dev-ports.ps1
 | `PUT /api/cards/{id}` | タスク名、説明、優先順位、期限を変更する |
 | `PUT /api/cards/{id}/position` | 状態と順番（0 が一番上）を変更する |
 | `DELETE /api/cards/{id}` | カードを削除する |
+| `PUT /api/board` | ファイルの内容で全カードを置き換える |
 
 検索の条件はすべて任意で、指定したものをすべて満たすカードを返す。指定がなければ全件を返す。
 
@@ -181,7 +187,7 @@ curl.exe "http://localhost:8080/api/cards?keyword=%E8%B3%87%E6%96%99"
 curl.exe "http://localhost:8080/api/cards?status=doing&priority=high"
 ```
 
-これから作る API は[データ設計](docs/データ設計.md)を参照する。
+JSON の形式は[データ設計](docs/データ設計.md)を参照する。
 
 ## データベース
 
@@ -209,6 +215,19 @@ docker compose exec db psql -U taskboard -v ON_ERROR_STOP=1 -f /tmp/seed.sql
 | バックエンドのテスト（データベースの起動が必要） | `cd backend; .\gradlew.bat test` |
 | フロントエンドのコード確認 | `cd frontend; npm run lint` |
 | フロントエンドの組み立て | `cd frontend; npm run build` |
+| フロントエンドのテスト | `cd frontend; npm test` |
+
+## 完成版の起動
+
+画面を組み立てて jar に入れると、フロントエンドのサーバーなしで使える。データベースを起動してから実行する。
+
+```powershell
+cd frontend; npm run build
+cd ..\backend; .\gradlew.bat bootJar
+java -jar build\libs\taskboard-0.0.1-SNAPSHOT.jar   # backend フォルダで実行する
+```
+
+ブラウザで http://localhost:8080/ を開く。
 
 ## 文書
 

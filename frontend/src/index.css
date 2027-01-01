@@ -56,7 +56,9 @@ dialog input, dialog textarea, dialog select { display: block; width: 100%; font
   box-shadow: 0 1px 2px rgba(0, 0, 0, .12);
   overflow-wrap: anywhere;
 }
-.card.draggable { cursor: grab; touch-action: none; }
+.drag-handle { float: right; margin-left: 6px; padding: 0 6px; border: none; background: none; cursor: grab; touch-action: none; }
+header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+.file-buttons { display: flex; gap: 8px; }
 .card.dragging { position: relative; z-index: 1; opacity: .8; }
 .card-buttons { display: flex; gap: 4px; margin-top: 6px; }
 .card-buttons button { font-size: 12px; padding: 2px 8px; color: #1f2933; }

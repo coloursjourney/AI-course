@@ -1,8 +1,9 @@
 import { closestCorners, DndContext, KeyboardSensor, PointerSensor, useDroppable, useSensor, useSensors } from '@dnd-kit/core'
 import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Card from './Card.jsx'
 import { PRIORITIES, STATUSES } from './constants.js'
+import { loadSortModes, saveSortModes } from './sortModes.js'
 
 const SORTS = [['priority', '優先順位'], ['due', '期限']]
 
@@ -75,7 +76,8 @@ export default function Board({ cards, draggable, onAdd, onEdit, onDelete, onMov
   )
 
   // 列ごとの並び順。最初は優先順位の高い順
-  const [sortModes, setSortModes] = useState({ todo: 'priority', doing: 'priority', done: 'priority' })
+  const [sortModes, setSortModes] = useState(loadSortModes)
+  useEffect(() => saveSortModes(sortModes), [sortModes])
   // 押してあるボタンをもう一度押すと、手動の順番に戻る
   const toggleSort = (status, mode) =>
     setSortModes((current) => ({ ...current, [status]: current[status] === mode ? 'manual' : mode }))
