@@ -12,16 +12,26 @@ function todayKey() {
 
 export default function Card({ card, draggable, onEdit, onDelete }) {
   const overdue = card.status !== 'done' && card.dueDate !== '' && card.dueDate < todayKey()
-  const { setNodeRef, attributes, listeners, transform, transition, isDragging } =
+  const { setNodeRef, setActivatorNodeRef, attributes, listeners, transform, transition, isDragging } =
     useSortable({ id: card.id, disabled: !draggable })
   const style = { transform: CSS.Translate.toString(transform), transition }
-  const className = ['card', overdue && 'overdue', draggable && 'draggable', isDragging && 'dragging']
-    .filter(Boolean).join(' ')
-  // ボタンの操作で、ドラッグが始まらないようにする
-  const stop = (event) => event.stopPropagation()
+  const className = ['card', overdue && 'overdue', isDragging && 'dragging'].filter(Boolean).join(' ')
 
   return (
-    <article ref={setNodeRef} style={style} className={className} {...(draggable ? { ...attributes, ...listeners } : {})}>
+    <article ref={setNodeRef} style={style} className={className}>
+      {/* ドラッグはつまみだけで始める。カードの中のボタンと入れ子にしない */}
+      {draggable && (
+        <button
+          type="button"
+          ref={setActivatorNodeRef}
+          className="drag-handle"
+          aria-label={`「${card.title}」を移動`}
+          {...attributes}
+          {...listeners}
+        >
+          ⠿
+        </button>
+      )}
       <div className="card-title">{overdue && '⚠ '}{card.title}</div>
       {card.description !== '' && <div className="card-description">{card.description}</div>}
       <div className="card-info">
@@ -29,8 +39,8 @@ export default function Card({ card, draggable, onEdit, onDelete }) {
         {card.dueDate !== '' && `期限：${Number(card.dueDate.slice(5, 7))}/${Number(card.dueDate.slice(8))}`}
       </div>
       <div className="card-buttons">
-        <button type="button" onClick={() => onEdit(card)} onPointerDown={stop} onKeyDown={stop}>編集</button>
-        <button type="button" onClick={() => onDelete(card)} onPointerDown={stop} onKeyDown={stop}>削除</button>
+        <button type="button" onClick={() => onEdit(card)}>編集</button>
+        <button type="button" onClick={() => onDelete(card)}>削除</button>
       </div>
     </article>
   )

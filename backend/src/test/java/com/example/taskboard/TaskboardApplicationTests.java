@@ -166,6 +166,39 @@ class TaskboardApplicationTests {
 				.andExpect(jsonPath("$.todo[*].title", contains("C", "A", "D")));
 	}
 
+	@Test
+	void boardIsReplacedByBackup() throws Exception {
+		service.add("前のカード", "", "todo", "mid", null);
+
+		mvc.perform(put("/api/board").contentType(MediaType.APPLICATION_JSON).content("""
+				{"todo": [{"id": "9", "title": "A", "description": "", "dueDate": ""},
+				          {"id": "9", "title": "B", "description": "説明", "dueDate": "2027-01-05", "priority": "high"}],
+				 "doing": [], "done": [{"title": "C", "description": ""}]}"""))
+				.andExpect(status().isOk());
+
+		mvc.perform(get("/api/board"))
+				.andExpect(jsonPath("$.todo[*].title", contains("A", "B")))
+				.andExpect(jsonPath("$.todo[0].priority").value("mid"))
+				.andExpect(jsonPath("$.todo[1].dueDate").value("2027-01-05"))
+				.andExpect(jsonPath("$.done[*].title", contains("C")));
+	}
+
+	@Test
+	void invalidBackupChangesNothing() throws Exception {
+		service.add("残るカード", "", "todo", "mid", null);
+
+		for (String body : new String[] {
+				"{\"todo\": [], \"doing\": []}",
+				"{\"todo\": [{\"title\": \" \", \"description\": \"\"}], \"doing\": [], \"done\": []}",
+				"{\"todo\": [null], \"doing\": [], \"done\": []}",
+				"{\"todo\": [{\"title\": \"a\", \"description\": \"\", \"dueDate\": \"x\"}], \"doing\": [], \"done\": []}" }) {
+			mvc.perform(put("/api/board").contentType(MediaType.APPLICATION_JSON).content(body))
+					.andExpect(status().isBadRequest());
+		}
+		mvc.perform(get("/api/board"))
+				.andExpect(jsonPath("$.todo[*].title", contains("残るカード")));
+	}
+
 	private void move(Card card, String status, int position) throws Exception {
 		mvc.perform(put("/api/cards/{id}/position", card.getId()).contentType(MediaType.APPLICATION_JSON)
 				.content("{\"status\":\"" + status + "\",\"position\":" + position + "}"))

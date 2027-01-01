@@ -19,7 +19,8 @@ export default function SearchForm({ onSearch }) {
   }
 
   return (
-    <form className="search" role="search" onSubmit={submit}>
+    <search>
+    <form className="search" onSubmit={submit}>
       <label>
         キーワード
         <input type="search" name="keyword" value={values.keyword} onChange={change} />
@@ -45,5 +46,6 @@ export default function SearchForm({ onSearch }) {
       <button type="submit" className="primary">検索</button>
       <button type="button" onClick={clear}>クリア</button>
     </form>
+    </search>
   )
 }

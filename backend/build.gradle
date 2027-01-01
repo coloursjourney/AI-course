@@ -31,6 +31,18 @@ dependencies {
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
+// 完成版の jar には、組み立て済みの画面（frontend で npm run build）を入れる
+tasks.named('bootJar') {
+	doFirst {
+		if (!file('../frontend/dist/index.html').exists()) {
+			throw new GradleException('frontend フォルダで npm run build を実行してください')
+		}
+	}
+	from('../frontend/dist') {
+		into 'BOOT-INF/classes/static'
+	}
+}
+
 tasks.named('test') {
 	useJUnitPlatform()
 }

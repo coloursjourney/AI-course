@@ -1,8 +1,10 @@
 package com.example.taskboard;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.stream.IntStream;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -50,6 +52,39 @@ public class CardController {
 	}
 
 	record Board(List<CardJson> todo, List<CardJson> doing, List<CardJson> done) {
+	}
+
+	// バックアップのファイルの内容。id は使わず、採番し直す
+	record ImportCard(
+			@NotNull @Pattern(regexp = "(?sU).*\\S.*") String title,
+			@NotNull String description,
+			@Pattern(regexp = "high|mid|low") String priority,
+			LocalDate dueDate) {
+	}
+
+	record ImportBoard(
+			@NotNull List<@NotNull @Valid ImportCard> todo,
+			@NotNull List<@NotNull @Valid ImportCard> doing,
+			@NotNull List<@NotNull @Valid ImportCard> done) {
+	}
+
+	@PutMapping("/board")
+	Board replace(@Valid @RequestBody ImportBoard request) {
+		List<Card> cards = new ArrayList<>();
+		cards.addAll(imported(request.todo(), "todo"));
+		cards.addAll(imported(request.doing(), "doing"));
+		cards.addAll(imported(request.done(), "done"));
+		service.replaceAll(cards);
+		return board();
+	}
+
+	// 配列の順番を、列の中の順番にする
+	private static List<Card> imported(List<ImportCard> column, String status) {
+		return IntStream.range(0, column.size()).mapToObj(i -> {
+			ImportCard card = column.get(i);
+			return new Card(card.title(), card.description(), status,
+					Objects.requireNonNullElse(card.priority(), "mid"), card.dueDate(), i);
+		}).toList();
 	}
 
 	@GetMapping("/board")

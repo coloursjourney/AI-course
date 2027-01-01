@@ -92,6 +92,13 @@ public class CardService {
 		return found.isPresent();
 	}
 
+	/** 全カードを置き換える。途中で失敗した場合は、何も変わらない。 */
+	@Transactional
+	public void replaceAll(List<Card> cards) {
+		repository.deleteAllInBatch();
+		repository.saveAll(cards);
+	}
+
 	private List<Card> column(String status) {
 		return new ArrayList<>(repository.findByStatusOrderByPositionAscIdAsc(status));
 	}
