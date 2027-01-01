@@ -1,6 +1,6 @@
 # フロントエンド
 
-タスク管理アプリの画面。React と Vite で作る。今は、かんばんボードの表示、検索、カードの追加ができる（編集、削除、移動はまだない）。
+タスク管理アプリの画面。React と Vite で作る。今は、かんばんボードの表示、検索、カードの追加と編集、ドラッグ＆ドロップでの移動ができる（削除はまだない）。移動には `dnd-kit` を使う。
 
 ## 起動
 
@@ -25,7 +25,7 @@ npm run dev   # http://localhost:5173/
 | `src/SearchForm.jsx` | キーワード、状態、優先順位の入力欄 |
 | `src/Board.jsx` | カードを状態ごとの3列に分ける |
 | `src/Card.jsx` | カード1枚。期限切れは赤色と ⚠ で表示する |
-| `src/CardDialog.jsx` | カードを追加する入力画面 |
+| `src/CardDialog.jsx` | カードを追加・編集する入力画面 |
 | `src/api.js` | API の呼び出し |
 | `src/constants.js` | 状態と優先順位の表示名 |
 | `src/index.css` | 見た目 |
@@ -34,5 +34,7 @@ npm run dev   # http://localhost:5173/
 
 - `GET /api/cards?keyword=&status=&priority=`
 - `POST /api/cards`
+- `PUT /api/cards/{id}`
+- `PUT /api/cards/{id}/position`
 
 開発中は、`/api` への通信を Vite がバックエンド（`127.0.0.1:8080`）へ中継する（`vite.config.js`）。

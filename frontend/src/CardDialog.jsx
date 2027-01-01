@@ -1,11 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
-import { addCard } from './api.js'
+import { addCard, updateCard } from './api.js'
 import { PRIORITIES, STATUSES } from './constants.js'
 
-// status の列にカードを追加する入力画面
-export default function CardDialog({ status, onClose, onSaved }) {
+const EMPTY = { title: '', description: '', priority: 'mid', dueDate: '' }
+
+// card があれば編集、なければ status の列への追加
+export default function CardDialog({ card, status, onClose, onSaved }) {
   const dialog = useRef(null)
-  const [values, setValues] = useState({ title: '', description: '', priority: 'mid', dueDate: '' })
+  const [values, setValues] = useState(() => (card
+    ? { title: card.title, description: card.description, priority: card.priority, dueDate: card.dueDate }
+    : EMPTY))
   const [message, setMessage] = useState('')
   const [saving, setSaving] = useState(false)
 
@@ -25,7 +29,8 @@ export default function CardDialog({ status, onClose, onSaved }) {
     setSaving(true)
     setMessage('')
     try {
-      await addCard({ ...values, title, status })
+      if (card) await updateCard(card.id, { ...values, title })
+      else await addCard({ ...values, title, status })
       onSaved()
     } catch {
       // 入力した内容は残して、もう一度保存できるようにする
@@ -34,12 +39,12 @@ export default function CardDialog({ status, onClose, onSaved }) {
     }
   }
 
-  const label = STATUSES.find(([value]) => value === status)[1]
+  const label = STATUSES.find(([value]) => value === (card?.status ?? status))[1]
 
   return (
     <dialog ref={dialog} onClose={onClose}>
       <form onSubmit={submit}>
-        <h2>カードの追加（{label}）</h2>
+        <h2>{card ? 'カードの編集' : 'カードの追加'}（{label}）</h2>
         <label>
           タスク名（必須）
           <input type="text" name="title" value={values.title} onChange={change} />

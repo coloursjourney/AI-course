@@ -38,6 +38,9 @@
 | Vite | **8.4.6** | `frontend/package-lock.json` |
 | @vitejs/plugin-react | **6.4.0** | `frontend/package-lock.json` |
 | oxlint | **1.100.0** | `frontend/package-lock.json` |
+| @dnd-kit/core | **6.3.1** | `frontend/package-lock.json` |
+| @dnd-kit/sortable | **10.0.0** | `frontend/package-lock.json` |
+| @dnd-kit/utilities | **3.2.2** | `frontend/package-lock.json` |
 
 言語は JavaScript（TypeScript は使っていない）。
 

@@ -1,12 +1,16 @@
-export async function addCard(card) {
-  const response = await fetch('/api/cards', {
-    method: 'POST',
+async function send(method, path, body) {
+  const response = await fetch(path, {
+    method,
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(card),
+    body: JSON.stringify(body),
   })
   if (!response.ok) throw new Error(`HTTP ${response.status}`)
   return response.json()
 }
+
+export const addCard = (card) => send('POST', '/api/cards', card)
+export const updateCard = (id, card) => send('PUT', `/api/cards/${id}`, card)
+export const moveCard = (id, status, position) => send('PUT', `/api/cards/${id}/position`, { status, position })
 
 // 条件に合うカードを取得する。空の条件は送らない
 export async function searchCards(conditions, signal) {
