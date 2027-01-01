@@ -1,18 +1,47 @@
 import { useEffect, useState } from 'react'
-import { searchCards } from './api.js'
+import { moveCard, searchCards } from './api.js'
 import Board from './Board.jsx'
 import CardDialog from './CardDialog.jsx'
 import SearchForm from './SearchForm.jsx'
+
+// 移動した後の並びを作る（保存を待たずに画面へ反映する）
+function moved(cards, id, { status, position }) {
+  const card = cards.find((c) => c.id === id)
+  const rest = cards.filter((c) => c.id !== id)
+  const before = rest.filter((c) => c.status === status)[position]
+  rest.splice(before ? rest.indexOf(before) : rest.length, 0, { ...card, status })
+  return rest
+}
 
 export default function App() {
   const [conditions, setConditions] = useState({ keyword: '', status: '', priority: '' })
   const [cards, setCards] = useState(null) // null は取得前か取得失敗
   const [error, setError] = useState(false)
-  const [adding, setAdding] = useState(null) // 追加先の列。null は入力画面を閉じている
+  const [editing, setEditing] = useState(null) // { card } は編集、{ status } は追加、null は閉じている
+  const [moving, setMoving] = useState(false)
+  const [moveError, setMoveError] = useState(false)
+
+  // 絞り込み中は、表示していないカードとの順番が分からないので動かせない
+  const filtered = Object.values(conditions).some((value) => value !== '')
+
+  const reload = () => setConditions((current) => ({ ...current })) // 今の条件で取得し直す
 
   const saved = () => {
-    setAdding(null)
-    setConditions({ ...conditions }) // 今の条件で取得し直す
+    setEditing(null)
+    reload()
+  }
+
+  const move = async (id, to) => {
+    setCards(moved(cards, id, to))
+    setMoving(true)
+    setMoveError(false)
+    try {
+      await moveCard(id, to.status, to.position)
+    } catch {
+      setMoveError(true)
+    }
+    setMoving(false)
+    reload() // 失敗した場合も、保存されている並びに戻す
   }
 
   useEffect(() => {
@@ -40,9 +69,19 @@ export default function App() {
           カードを取得できませんでした。データベースとバックエンドが起動しているか確認して、もう一度検索してください。
         </p>
       )}
+      {moveError && <p className="error" role="alert">移動を保存できませんでした。もう一度お試しください。</p>}
+      {filtered && <p className="note">検索中はカードを移動できません。移動するには「クリア」を押してください。</p>}
       {!error && cards === null && <p>読み込み中…</p>}
-      {cards !== null && <Board cards={cards} onAdd={setAdding} />}
-      {adding && <CardDialog status={adding} onClose={() => setAdding(null)} onSaved={saved} />}
+      {cards !== null && (
+        <Board
+          cards={cards}
+          draggable={!filtered && !moving}
+          onAdd={(status) => setEditing({ status })}
+          onEdit={(card) => setEditing({ card })}
+          onMove={move}
+        />
+      )}
+      {editing && <CardDialog {...editing} onClose={() => setEditing(null)} onSaved={saved} />}
     </main>
   )
 }

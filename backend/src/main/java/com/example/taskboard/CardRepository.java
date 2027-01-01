@@ -10,6 +10,8 @@ public interface CardRepository extends JpaRepository<Card, Long>, JpaSpecificat
 
 	List<Card> findAllByOrderByPositionAscIdAsc();
 
+	List<Card> findByStatusOrderByPositionAscIdAsc(String status);
+
 	@Query("select coalesce(max(c.position) + 1, 0) from Card c where c.status = :status")
 	int nextPosition(String status);
 }

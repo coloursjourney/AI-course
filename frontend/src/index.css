@@ -51,6 +51,10 @@ dialog input, dialog textarea, dialog select { display: block; width: 100%; font
   box-shadow: 0 1px 2px rgba(0, 0, 0, .12);
   overflow-wrap: anywhere;
 }
+.card.draggable { cursor: grab; touch-action: none; }
+.card.dragging { position: relative; z-index: 1; opacity: .8; }
+.edit-button { display: block; margin-top: 6px; font-size: 12px; padding: 2px 8px; color: #1f2933; }
+.note { font-size: 13px; color: #616e7c; }
 .card.overdue { background: #fde2e2; border-color: #c81e1e; color: #9b1c1c; }
 .card-title { font-weight: bold; }
 .card-info { font-size: 12px; }
