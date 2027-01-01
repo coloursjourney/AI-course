@@ -34,6 +34,15 @@ button.primary { background: #8b7fd6; border-color: #8b7fd6; color: #fff; }
 .column.done { background: #e2f5e6; }
 .column h2 { font-size: 16px; margin: 0; }
 
+.add-button { color: #616e7c; border-style: dashed; }
+
+dialog { width: min(420px, 90vw); border: 1px solid #bcccdc; border-radius: 10px; }
+dialog::backdrop { background: rgba(0, 0, 0, .4); }
+dialog h2 { font-size: 18px; margin-top: 0; }
+dialog label { display: block; margin-bottom: 10px; }
+dialog input, dialog textarea, dialog select { display: block; width: 100%; font: inherit; margin-top: 4px; }
+.dialog-buttons { display: flex; justify-content: flex-end; gap: 8px; }
+
 .card {
   padding: 8px;
   border: 1px solid #e3deef;
