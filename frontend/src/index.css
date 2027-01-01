@@ -34,6 +34,11 @@ button.primary { background: #8b7fd6; border-color: #8b7fd6; color: #fff; }
 .column.done { background: #e2f5e6; }
 .column h2 { font-size: 16px; margin: 0; }
 
+.sort-buttons { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.sort-buttons button { font-size: 13px; padding: 2px 12px; border-radius: 14px; border-color: #d5cfe8; }
+.sort-buttons button[aria-pressed="true"] { background: #8b7fd6; border-color: #8b7fd6; color: #fff; }
+.card-description { font-size: 13px; white-space: pre-wrap; margin: 2px 0 4px; }
+
 .add-button { color: #616e7c; border-style: dashed; }
 
 dialog { width: min(420px, 90vw); border: 1px solid #bcccdc; border-radius: 10px; }

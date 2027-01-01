@@ -23,6 +23,7 @@ export default function Card({ card, draggable, onEdit }) {
   return (
     <article ref={setNodeRef} style={style} className={className} {...(draggable ? { ...attributes, ...listeners } : {})}>
       <div className="card-title">{overdue && '⚠ '}{card.title}</div>
+      {card.description !== '' && <div className="card-description">{card.description}</div>}
       <div className="card-info">
         <span className={`priority ${card.priority}`}>優先：{PRIORITIES[card.priority]}</span>
         {card.dueDate !== '' && `期限：${Number(card.dueDate.slice(5, 7))}/${Number(card.dueDate.slice(8))}`}
