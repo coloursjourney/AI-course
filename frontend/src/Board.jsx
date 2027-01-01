@@ -4,27 +4,39 @@ import { useState } from 'react'
 import Card from './Card.jsx'
 import { PRIORITIES, STATUSES } from './constants.js'
 
+const SORTS = [['priority', '優先順位'], ['due', '期限']]
+
 // 表示用の並び替え（保存している手動の順番は変えない）。期限がないカードは後にする
-function byPriority(cards) {
+function sortCards(cards, mode) {
+  if (mode === 'manual') return cards
   const rank = (card) => Object.keys(PRIORITIES).indexOf(card.priority)
   const due = (card) => card.dueDate || '9999-99-99'
-  return [...cards].sort((a, b) => rank(a) - rank(b) || due(a).localeCompare(due(b)))
+  const byPriority = (a, b) => rank(a) - rank(b)
+  const byDue = (a, b) => due(a).localeCompare(due(b))
+  return [...cards].sort(mode === 'due'
+    ? (a, b) => byDue(a, b) || byPriority(a, b)
+    : (a, b) => byPriority(a, b) || byDue(a, b))
 }
 
 // 並び替え中は、ドラッグ中にほかのカードをよけさせない
 const keepOrder = () => null
 
-function Column({ status, label, cards, sorted, draggable, onToggleSort, onAdd, onEdit }) {
+function Column({ status, label, cards, sortMode, draggable, onToggleSort, onAdd, onEdit }) {
   // カードがない場所に落としても移動できるように、列も落とし先にする
   const { setNodeRef } = useDroppable({ id: status })
-  const shown = sorted ? byPriority(cards) : cards
+  const shown = sortCards(cards, sortMode)
+  const sorted = sortMode !== 'manual'
 
   return (
     <section ref={setNodeRef} className={`column ${status}`}>
       <h2>{label}（{cards.length}件）</h2>
       <div className="sort-buttons">
         並び順
-        <button type="button" aria-pressed={sorted} onClick={() => onToggleSort(status)}>優先順位</button>
+        {SORTS.map(([mode, text]) => (
+          <button key={mode} type="button" aria-pressed={sortMode === mode} onClick={() => onToggleSort(status, mode)}>
+            {text}
+          </button>
+        ))}
       </div>
       <SortableContext items={shown.map((card) => card.id)} strategy={sorted ? keepOrder : verticalListSortingStrategy}>
         {shown.map((card) => <Card key={card.id} card={card} draggable={draggable} onEdit={onEdit} />)}
@@ -35,15 +47,16 @@ function Column({ status, label, cards, sorted, draggable, onToggleSort, onAdd, 
 }
 
 // 落とした場所から、移動先の列と順番（0 が一番上）を求める
-function destination(cards, sorted, active, over) {
+function destination(cards, sortModes, active, over) {
   const card = cards.find((c) => c.id === active.id)
   const overCard = cards.find((c) => c.id === over.id)
   const status = overCard ? overCard.status : over.id
   const column = cards.filter((c) => c.status === status)
 
-  // 優先順位順の列の中では順番を変えない。別の列から来たカードは、手動の順番の一番下にする
-  if (sorted[status] && card.status === status) return null
-  if (!overCard || sorted[status]) {
+  // 並び替え中の列の中では順番を変えない。別の列から来たカードは、手動の順番の一番下にする
+  const sorted = sortModes[status] !== 'manual'
+  if (sorted && card.status === status) return null
+  if (!overCard || sorted) {
     return { status, position: column.filter((c) => c.id !== card.id).length }
   }
   let position = column.indexOf(overCard)
@@ -60,12 +73,14 @@ export default function Board({ cards, draggable, onAdd, onEdit, onMove }) {
   )
 
   // 列ごとの並び順。最初は優先順位の高い順
-  const [sorted, setSorted] = useState({ todo: true, doing: true, done: true })
-  const toggleSort = (status) => setSorted((current) => ({ ...current, [status]: !current[status] }))
+  const [sortModes, setSortModes] = useState({ todo: 'priority', doing: 'priority', done: 'priority' })
+  // 押してあるボタンをもう一度押すと、手動の順番に戻る
+  const toggleSort = (status, mode) =>
+    setSortModes((current) => ({ ...current, [status]: current[status] === mode ? 'manual' : mode }))
 
   const dragEnd = ({ active, over }) => {
     if (!over || active.id === over.id) return
-    const to = destination(cards, sorted, active, over)
+    const to = destination(cards, sortModes, active, over)
     if (to) onMove(active.id, to)
   }
 
@@ -78,7 +93,7 @@ export default function Board({ cards, draggable, onAdd, onEdit, onMove }) {
             status={status}
             label={label}
             cards={cards.filter((card) => card.status === status)}
-            sorted={sorted[status]}
+            sortMode={sortModes[status]}
             draggable={draggable}
             onToggleSort={toggleSort}
             onAdd={onAdd}
