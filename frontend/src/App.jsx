@@ -1,12 +1,19 @@
 import { useEffect, useState } from 'react'
 import { searchCards } from './api.js'
 import Board from './Board.jsx'
+import CardDialog from './CardDialog.jsx'
 import SearchForm from './SearchForm.jsx'
 
 export default function App() {
   const [conditions, setConditions] = useState({ keyword: '', status: '', priority: '' })
   const [cards, setCards] = useState(null) // null は取得前か取得失敗
   const [error, setError] = useState(false)
+  const [adding, setAdding] = useState(null) // 追加先の列。null は入力画面を閉じている
+
+  const saved = () => {
+    setAdding(null)
+    setConditions({ ...conditions }) // 今の条件で取得し直す
+  }
 
   useEffect(() => {
     // 続けて検索したとき、前の結果で上書きしないように中止する
@@ -34,7 +41,8 @@ export default function App() {
         </p>
       )}
       {!error && cards === null && <p>読み込み中…</p>}
-      {cards !== null && <Board cards={cards} />}
+      {cards !== null && <Board cards={cards} onAdd={setAdding} />}
+      {adding && <CardDialog status={adding} onClose={() => setAdding(null)} onSaved={saved} />}
     </main>
   )
 }
