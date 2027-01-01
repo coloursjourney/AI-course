@@ -55,4 +55,37 @@ public class CardService {
 		return repository.save(
 				new Card(title, description, status, priority, dueDate, repository.nextPosition(status)));
 	}
+
+	@Transactional
+	public Optional<Card> update(long id, String title, String description, String priority, LocalDate dueDate) {
+		Optional<Card> found = repository.findById(id);
+		found.ifPresent(card -> card.edit(title, description, priority, dueDate));
+		return found;
+	}
+
+	/** カードを status の列の position 番目（0 が一番上）へ移し、順番を振り直す。 */
+	@Transactional
+	public Optional<Card> move(long id, String status, int position) {
+		Optional<Card> found = repository.findById(id);
+		found.ifPresent(card -> {
+			String from = card.getStatus();
+			List<Card> source = column(from);
+			List<Card> target = from.equals(status) ? source : column(status);
+			source.remove(card);
+			target.add(Math.min(position, target.size()), card);
+			renumber(source, from);
+			renumber(target, status);
+		});
+		return found;
+	}
+
+	private List<Card> column(String status) {
+		return new ArrayList<>(repository.findByStatusOrderByPositionAscIdAsc(status));
+	}
+
+	private static void renumber(List<Card> cards, String status) {
+		for (int i = 0; i < cards.size(); i++) {
+			cards.get(i).place(status, i);
+		}
+	}
 }

@@ -39,6 +39,18 @@ public class Card {
 		this.position = position;
 	}
 
+	public void edit(String title, String description, String priority, LocalDate dueDate) {
+		this.title = title;
+		this.description = description;
+		this.priority = priority;
+		this.dueDate = dueDate;
+	}
+
+	public void place(String status, int position) {
+		this.status = status;
+		this.position = position;
+	}
+
 	public Long getId() {
 		return id;
 	}

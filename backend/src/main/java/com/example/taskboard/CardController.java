@@ -7,11 +7,13 @@ import java.util.Objects;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.PositiveOrZero;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -88,6 +90,32 @@ public class CardController {
 				Objects.requireNonNullElse(request.status(), "todo"),
 				Objects.requireNonNullElse(request.priority(), "mid"),
 				request.dueDate()));
+	}
+
+	record CardEdit(
+			@NotNull @Pattern(regexp = "(?sU).*\\S.*") String title,
+			@NotNull String description,
+			@NotNull @Pattern(regexp = "high|mid|low") String priority,
+			LocalDate dueDate) {
+	}
+
+	record CardMove(
+			@NotNull @Pattern(regexp = "todo|doing|done") String status,
+			@NotNull @PositiveOrZero Integer position) {
+	}
+
+	@PutMapping("/cards/{id}")
+	CardDetail update(@PathVariable long id, @Valid @RequestBody CardEdit request) {
+		return service.update(id, request.title(), request.description(), request.priority(), request.dueDate())
+				.map(CardDetail::of)
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+	}
+
+	@PutMapping("/cards/{id}/position")
+	CardDetail move(@PathVariable long id, @Valid @RequestBody CardMove request) {
+		return service.move(id, request.status(), request.position())
+				.map(CardDetail::of)
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 	}
 
 	private static List<CardJson> column(List<Card> cards, String status) {

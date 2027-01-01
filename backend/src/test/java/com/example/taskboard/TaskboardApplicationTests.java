@@ -1,7 +1,9 @@
 package com.example.taskboard;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.hamcrest.Matchers.contains;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -87,6 +89,66 @@ class TaskboardApplicationTests {
 				.andExpect(jsonPath("$.title").value("対象"))
 				.andExpect(jsonPath("$.description").value("説明"));
 		mvc.perform(get("/api/cards/{id}", card.getId() + 1)).andExpect(status().isNotFound());
+	}
+
+	@Test
+	void cardIsEdited() throws Exception {
+		Card card = service.add("前", "", "doing", "mid", null);
+
+		mvc.perform(put("/api/cards/{id}", card.getId()).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"title\":\"後\",\"description\":\"説明\",\"priority\":\"high\",\"dueDate\":\"2027-01-05\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.title").value("後"))
+				.andExpect(jsonPath("$.description").value("説明"))
+				.andExpect(jsonPath("$.priority").value("high"))
+				.andExpect(jsonPath("$.dueDate").value("2027-01-05"))
+				.andExpect(jsonPath("$.status").value("doing"));
+	}
+
+	@Test
+	void invalidEditAndMoveAreRejected() throws Exception {
+		Card card = service.add("対象", "", "todo", "mid", null);
+		String valid = "{\"title\":\"a\",\"description\":\"\",\"priority\":\"mid\"}";
+
+		mvc.perform(put("/api/cards/{id}", card.getId()).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"title\":\" 　\",\"description\":\"\",\"priority\":\"mid\"}"))
+				.andExpect(status().isBadRequest());
+		mvc.perform(put("/api/cards/{id}", card.getId() + 1).contentType(MediaType.APPLICATION_JSON).content(valid))
+				.andExpect(status().isNotFound());
+		mvc.perform(put("/api/cards/{id}/position", card.getId()).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"status\":\"todo\",\"position\":-1}"))
+				.andExpect(status().isBadRequest());
+		mvc.perform(put("/api/cards/{id}/position", card.getId() + 1).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"status\":\"todo\",\"position\":0}"))
+				.andExpect(status().isNotFound());
+	}
+
+	@Test
+	void cardMovesWithinAndBetweenColumns() throws Exception {
+		service.add("A", "", "todo", "mid", null);
+		service.add("B", "", "todo", "mid", null);
+		Card c = service.add("C", "", "todo", "mid", null);
+		service.add("D", "", "done", "mid", null);
+
+		move(c, "todo", 0);
+		mvc.perform(get("/api/board"))
+				.andExpect(jsonPath("$.todo[*].title", contains("C", "A", "B")));
+
+		move(c, "done", 1);
+		mvc.perform(get("/api/board"))
+				.andExpect(jsonPath("$.todo[*].title", contains("A", "B")))
+				.andExpect(jsonPath("$.done[*].title", contains("D", "C")));
+
+		// 件数より大きい位置は、一番下になる
+		move(c, "doing", 99);
+		mvc.perform(get("/api/board"))
+				.andExpect(jsonPath("$.doing[*].title", contains("C")));
+	}
+
+	private void move(Card card, String status, int position) throws Exception {
+		mvc.perform(put("/api/cards/{id}/position", card.getId()).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"status\":\"" + status + "\",\"position\":" + position + "}"))
+				.andExpect(status().isOk());
 	}
 
 	@Test
