@@ -23,7 +23,7 @@ npm run dev   # http://localhost:5173/
 | `src/main.jsx` | 起点 |
 | `src/App.jsx` | 検索条件と取得結果を持つ。取得に失敗したらエラーを表示する |
 | `src/SearchForm.jsx` | キーワード、状態、優先順位の入力欄 |
-| `src/Board.jsx` | カードを状態ごとの3列に分ける |
+| `src/Board.jsx` | カードを状態ごとの3列に分ける。並び替えとドラッグ＆ドロップ |
 | `src/Card.jsx` | カード1枚。期限切れは赤色と ⚠ で表示する |
 | `src/CardDialog.jsx` | カードを追加・編集する入力画面 |
 | `src/api.js` | API の呼び出し |
