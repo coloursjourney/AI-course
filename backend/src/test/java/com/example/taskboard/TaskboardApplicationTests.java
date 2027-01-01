@@ -2,6 +2,7 @@ package com.example.taskboard;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.hamcrest.Matchers.contains;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -143,6 +144,26 @@ class TaskboardApplicationTests {
 		move(c, "doing", 99);
 		mvc.perform(get("/api/board"))
 				.andExpect(jsonPath("$.doing[*].title", contains("C")));
+	}
+
+	@Test
+	void cardIsDeletedAndColumnIsRenumbered() throws Exception {
+		Card a = service.add("A", "", "todo", "mid", null);
+		Card b = service.add("B", "", "todo", "mid", null);
+		Card c = service.add("C", "", "todo", "mid", null);
+
+		mvc.perform(delete("/api/cards/{id}", b.getId())).andExpect(status().isNoContent());
+
+		mvc.perform(get("/api/board"))
+				.andExpect(jsonPath("$.todo[*].title", contains("A", "C")));
+		mvc.perform(get("/api/cards/{id}", b.getId())).andExpect(status().isNotFound());
+		mvc.perform(delete("/api/cards/{id}", b.getId())).andExpect(status().isNotFound());
+
+		// 詰め直した後に追加すると、一番下に入る
+		move(c, "todo", 0);
+		service.add("D", "", "todo", "mid", null);
+		mvc.perform(get("/api/board"))
+				.andExpect(jsonPath("$.todo[*].title", contains("C", "A", "D")));
 	}
 
 	private void move(Card card, String status, int position) throws Exception {
