@@ -15,7 +15,7 @@ function moved(cards, id, { status, position }) {
 }
 
 export default function App() {
-  const [conditions, setConditions] = useState({ keyword: '', status: '', priority: '' })
+  const [conditions, setConditions] = useState({ keyword: '', priority: '' })
   const [cards, setCards] = useState(null) // null は取得前か取得失敗
   const [error, setError] = useState(false)
   const [editing, setEditing] = useState(null) // { card } は編集、{ status } は追加、null は閉じている

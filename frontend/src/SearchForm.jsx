@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { PRIORITIES, STATUSES } from './constants.js'
+import { PRIORITIES } from './constants.js'
 
-const EMPTY = { keyword: '', status: '', priority: '' }
+const EMPTY = { keyword: '', priority: '' }
 
 export default function SearchForm({ onSearch }) {
   const [values, setValues] = useState(EMPTY)
@@ -24,15 +24,6 @@ export default function SearchForm({ onSearch }) {
       <label>
         キーワード
         <input type="search" name="keyword" value={values.keyword} onChange={change} />
-      </label>
-      <label>
-        状態
-        <select name="status" value={values.status} onChange={change}>
-          <option value="">すべて</option>
-          {STATUSES.map(([value, label]) => (
-            <option key={value} value={value}>{label}</option>
-          ))}
-        </select>
       </label>
       <label>
         優先順位
