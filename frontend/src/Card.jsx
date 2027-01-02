@@ -17,9 +17,21 @@ export default function Card({ card, draggable, onEdit, onDelete }) {
   const style = { transform: CSS.Translate.toString(transform), transition }
   const className = ['card', overdue && 'overdue', isDragging && 'dragging'].filter(Boolean).join(' ')
 
+  // マウスや指ではカードのどこからでも、キーボードではつまみから移動を始める
+  const { onPointerDown, ...handleListeners } = listeners ?? {}
+  // ボタンを押したときは、移動を始めない
+  const startDrag = (event) => {
+    if (!event.target.closest('button:not(.drag-handle)')) onPointerDown?.(event)
+  }
+
   return (
-    <article ref={setNodeRef} style={style} className={className}>
-      {/* ドラッグはつまみだけで始める。カードの中のボタンと入れ子にしない */}
+    <article
+      ref={setNodeRef}
+      style={style}
+      className={draggable ? `${className} movable` : className}
+      onPointerDown={startDrag}
+    >
+      {/* つまみは、カードの中のボタンと入れ子にしない */}
       {draggable && (
         <button
           type="button"
@@ -27,7 +39,7 @@ export default function Card({ card, draggable, onEdit, onDelete }) {
           className="drag-handle"
           aria-label={`「${card.title}」を移動`}
           {...attributes}
-          {...listeners}
+          {...handleListeners}
         >
           ⠿
         </button>
@@ -40,7 +52,7 @@ export default function Card({ card, draggable, onEdit, onDelete }) {
       </div>
       <div className="card-buttons">
         <button type="button" onClick={() => onEdit(card)}>編集</button>
-        <button type="button" onClick={() => onDelete(card)}>削除</button>
+        <button type="button" className="delete-button" onClick={() => onDelete(card)}>削除</button>
       </div>
     </article>
   )

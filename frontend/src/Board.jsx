@@ -75,7 +75,7 @@ export default function Board({ cards, draggable, onAdd, onEdit, onDelete, onMov
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   )
 
-  // 列ごとの並び順。最初は優先順位の高い順
+  // 列ごとの並び順。最初は手動（ドラッグで自由に入れ替えられる）
   const [sortModes, setSortModes] = useState(loadSortModes)
   useEffect(() => saveSortModes(sortModes), [sortModes])
   // 押してあるボタンをもう一度押すと、手動の順番に戻る

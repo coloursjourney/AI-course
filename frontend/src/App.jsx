@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { deleteCard, moveCard, searchCards } from './api.js'
 import Board from './Board.jsx'
 import CardDialog from './CardDialog.jsx'
+import ConfirmDialog from './ConfirmDialog.jsx'
 import FileButtons from './FileButtons.jsx'
 import SearchForm from './SearchForm.jsx'
 
@@ -15,11 +16,12 @@ function moved(cards, id, { status, position }) {
 }
 
 export default function App() {
-  const [conditions, setConditions] = useState({ keyword: '', status: '', priority: '' })
+  const [conditions, setConditions] = useState({ keyword: '', priority: '' })
   const [cards, setCards] = useState(null) // null は取得前か取得失敗
   const [error, setError] = useState(false)
   const [editing, setEditing] = useState(null) // { card } は編集、{ status } は追加、null は閉じている
   const [moving, setMoving] = useState(false)
+  const [deleting, setDeleting] = useState(null) // 削除を確認中のカード
   const [failure, setFailure] = useState('') // 移動や削除に失敗したときの案内
 
   // 絞り込み中は、表示していないカードとの順番が分からないので動かせない
@@ -46,7 +48,7 @@ export default function App() {
   }
 
   const remove = async (card) => {
-    if (!window.confirm('このカードを削除しますか？')) return
+    setDeleting(null)
     setFailure('')
     try {
       await deleteCard(card.id)
@@ -93,9 +95,12 @@ export default function App() {
           draggable={!filtered && !moving}
           onAdd={(status) => setEditing({ status })}
           onEdit={(card) => setEditing({ card })}
-          onDelete={remove}
+          onDelete={setDeleting}
           onMove={move}
         />
+      )}
+      {deleting && (
+        <ConfirmDialog title={deleting.title} onConfirm={() => remove(deleting)} onCancel={() => setDeleting(null)} />
       )}
       {editing && <CardDialog {...editing} onClose={() => setEditing(null)} onSaved={saved} />}
     </main>

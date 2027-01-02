@@ -1,7 +1,8 @@
 // 列ごとの並び順の選択を、ブラウザに保存する（開き直しても手動の順番が見えるようにする）
-const KEY = 'taskBoard.sortModes'
+// 初期値を手動に変えたため、以前の保存内容は読まないように名前を変えている
+const KEY = 'taskBoard.sortModes.v2'
 const MODES = ['priority', 'due', 'manual']
-const DEFAULTS = { todo: 'priority', doing: 'priority', done: 'priority' }
+const DEFAULTS = { todo: 'manual', doing: 'manual', done: 'manual' }
 
 export function loadSortModes() {
   try {
