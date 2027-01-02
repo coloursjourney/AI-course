@@ -20,16 +20,16 @@ afterEach(() => {
 test('並び順の選択は、開き直しても残る', async () => {
   render(<App />)
   await screen.findByText('高いカード')
-  expect(titles()).toEqual(['高いカード', '低いカード'])
-
-  // 未着手の列の「優先順位」を解除して、手動の順番にする
-  fireEvent.click(screen.getAllByRole('button', { name: '優先順位' })[0])
   expect(titles()).toEqual(['低いカード', '高いカード'])
+
+  // 未着手の列を「優先順位」の順にする
+  fireEvent.click(screen.getAllByRole('button', { name: '優先順位' })[0])
+  expect(titles()).toEqual(['高いカード', '低いカード'])
 
   cleanup()
   render(<App />)
   await screen.findByText('高いカード')
-  expect(titles()).toEqual(['低いカード', '高いカード'])
+  expect(titles()).toEqual(['高いカード', '低いカード'])
 })
 
 test('ドラッグのつまみは、編集と削除のボタンを含まない', async () => {
