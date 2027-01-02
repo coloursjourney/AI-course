@@ -63,6 +63,12 @@ header { display: flex; flex-wrap: wrap; justify-content: space-between; align-i
 .card-buttons { display: flex; gap: 4px; margin-top: 6px; }
 .card-buttons button { font-size: 12px; padding: 2px 8px; color: #1f2933; }
 .note { font-size: 13px; color: #616e7c; }
+button.danger { background: #d64545; border-color: #d64545; color: #fff; }
+.confirm-target { font-weight: bold; overflow-wrap: anywhere; }
+/* 削除は、カードに重ねたときとキーボードで選んだときだけ表示する。重ねられない端末では常に表示する */
+@media (hover: hover) {
+  .card:not(:hover, :focus-within) .delete-button { opacity: 0; }
+}
 .card.overdue { background: #fde2e2; border-color: #c81e1e; color: #9b1c1c; }
 .card-title { font-weight: bold; }
 .card-info { font-size: 12px; }

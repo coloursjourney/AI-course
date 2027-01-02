@@ -40,7 +40,7 @@ export default function Card({ card, draggable, onEdit, onDelete }) {
       </div>
       <div className="card-buttons">
         <button type="button" onClick={() => onEdit(card)}>編集</button>
-        <button type="button" onClick={() => onDelete(card)}>削除</button>
+        <button type="button" className="delete-button" onClick={() => onDelete(card)}>削除</button>
       </div>
     </article>
   )

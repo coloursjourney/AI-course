@@ -40,13 +40,16 @@ test('ドラッグのつまみは、編集と削除のボタンを含まない',
 })
 
 test('削除を取り消すと、API を呼ばない', async () => {
-  window.confirm = vi.fn(() => false)
+  // jsdom は showModal を持たない
+  HTMLDialogElement.prototype.showModal ??= function () { this.open = true }
   render(<App />)
   await screen.findByText('高いカード')
 
   fireEvent.click(screen.getAllByRole('button', { name: '削除' })[0])
+  expect(screen.getByRole('dialog').textContent).toContain('このカードを削除しますか？')
+  fireEvent.click(screen.getByRole('button', { name: 'キャンセル' }))
 
-  expect(window.confirm).toHaveBeenCalledWith('このカードを削除しますか？')
+  expect(screen.queryByRole('dialog')).toBeNull()
   expect(fetch.mock.calls.some(([, options]) => options?.method === 'DELETE')).toBe(false)
 })
 
