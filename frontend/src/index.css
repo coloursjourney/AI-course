@@ -1,80 +1,98 @@
+/* Jooto のようなカンバン風：青いヘッダー、灰色の列、白いカード */
 * { box-sizing: border-box; }
 
 body {
   margin: 0;
-  padding: 16px;
   font-family: 'Yu Gothic UI', Meiryo, sans-serif;
-  color: #4a4458;
-  background: linear-gradient(135deg, #fff7f0, #f3f0ff) fixed;
+  color: #333f4d;
+  background: #fff;
   min-height: 100vh;
 }
+main { padding: 0 16px 16px; }
 
-h1 { font-size: 20px; margin: 0; }
+header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin: 0 -16px;
+  padding: 10px 16px;
+  background: #2b7bb9;
+  color: #fff;
+}
+h1 { font-size: 18px; margin: 0; }
+.file-buttons { display: flex; gap: 8px; }
+.file-buttons button { font-size: 13px; color: #fff; background: rgba(255, 255, 255, .15); border-color: rgba(255, 255, 255, .5); }
+.file-buttons button:hover { background: rgba(255, 255, 255, .3); }
 
-input, select, button {
+input, select, textarea, button {
   font: inherit;
+  color: inherit;
   padding: 4px 10px;
-  border: 1px solid #bcccdc;
-  border-radius: 6px;
+  border: 1px solid #ccd4dc;
+  border-radius: 4px;
   background: #fff;
 }
 button { cursor: pointer; }
-button:hover { background: #e4e7eb; }
-button.primary { background: #8b7fd6; border-color: #8b7fd6; color: #fff; }
+button:hover { background: #eef1f4; }
+button.primary { background: #2b7bb9; border-color: #2b7bb9; color: #fff; }
+button.danger { background: #d64545; border-color: #d64545; color: #fff; }
 
-.search { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 12px; }
+.search { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 12px; font-size: 14px; }
 .search label { display: flex; align-items: center; gap: 6px; }
 
 .error { color: #c81e1e; }
+.note { font-size: 13px; color: #616e7c; }
 
-.board { display: grid; grid-template-columns: repeat(3, minmax(220px, 1fr)); gap: 12px; margin-top: 16px; overflow-x: auto; align-items: start; }
-.column { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 8px; min-height: 240px; }
-.column.todo { background: #e3f0fc; }
-.column.doing { background: #fff1d6; }
-.column.done { background: #e2f5e6; }
-.column h2 { font-size: 16px; margin: 0; }
+.board { display: grid; grid-template-columns: repeat(3, minmax(250px, 320px)); gap: 12px; margin-top: 12px; overflow-x: auto; align-items: start; }
+.column { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-top: 4px solid; border-radius: 6px; min-height: 240px; background: #eef1f4; }
+.column.todo { border-top-color: #4a9fd8; }
+.column.doing { border-top-color: #f0a530; }
+.column.done { border-top-color: #52b36b; }
+.column h2 { font-size: 15px; margin: 0; }
 
-.sort-buttons { display: flex; align-items: center; gap: 6px; font-size: 13px; }
-.sort-buttons button { font-size: 13px; padding: 2px 12px; border-radius: 14px; border-color: #d5cfe8; }
-.sort-buttons button[aria-pressed="true"] { background: #8b7fd6; border-color: #8b7fd6; color: #fff; }
-.card-description { font-size: 13px; white-space: pre-wrap; margin: 2px 0 4px; }
+.sort-buttons { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #616e7c; }
+.sort-buttons button { font-size: 12px; padding: 1px 10px; border-radius: 12px; }
+.sort-buttons button[aria-pressed="true"] { background: #2b7bb9; border-color: #2b7bb9; color: #fff; }
 
-.add-button { color: #616e7c; border-style: dashed; }
-
-dialog { width: min(420px, 90vw); border: 1px solid #bcccdc; border-radius: 10px; }
-dialog::backdrop { background: rgba(0, 0, 0, .4); }
-dialog h2 { font-size: 18px; margin-top: 0; }
-dialog label { display: block; margin-bottom: 10px; }
-dialog input, dialog textarea, dialog select { display: block; width: 100%; font: inherit; margin-top: 4px; }
-.dialog-buttons { display: flex; justify-content: flex-end; gap: 8px; }
+.add-button { text-align: left; border: none; background: none; color: #616e7c; }
+.add-button:hover { background: #dfe5ea; }
 
 .card {
-  padding: 8px;
-  border: 1px solid #e3deef;
-  border-radius: 10px;
+  padding: 10px 12px;
+  border: 1px solid #dde3e9;
+  border-radius: 4px;
   background: #fff;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, .12);
+  box-shadow: 0 1px 3px rgba(20, 40, 60, .12);
   overflow-wrap: anywhere;
 }
-.drag-handle { float: right; margin-left: 6px; padding: 0 6px; border: none; background: none; cursor: grab; touch-action: none; }
-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
-.file-buttons { display: flex; gap: 8px; }
+.card:hover { border-color: #9cc3de; box-shadow: 0 3px 8px rgba(20, 40, 60, .16); }
 .card.movable { cursor: grab; user-select: none; touch-action: manipulation; }
-.card.dragging { position: relative; z-index: 1; opacity: .8; cursor: grabbing; }
-.card-buttons { display: flex; gap: 4px; margin-top: 6px; }
-.card-buttons button { font-size: 12px; padding: 2px 8px; color: #1f2933; }
-.note { font-size: 13px; color: #616e7c; }
-button.danger { background: #d64545; border-color: #d64545; color: #fff; }
+.card.dragging { position: relative; z-index: 1; opacity: .85; cursor: grabbing; }
+.card.overdue { background: #fdeaea; border-color: #d64545; color: #9b1c1c; }
+.drag-handle { float: right; margin-left: 6px; padding: 0 6px; border: none; background: none; color: #9aa5b1; cursor: grab; touch-action: none; }
+.card-title { font-weight: bold; font-size: 14px; }
+.card-description { font-size: 13px; white-space: pre-wrap; margin: 4px 0; }
+.card-info { font-size: 12px; margin-top: 6px; }
+.card-buttons { display: flex; justify-content: flex-end; gap: 4px; margin-top: 6px; }
+.card-buttons button { font-size: 12px; padding: 1px 8px; color: #333f4d; }
+.card-buttons .delete-button { color: #c03535; }
+
+.priority { display: inline-block; padding: 1px 8px; border-radius: 3px; margin-right: 8px; }
+.priority.high { background: #ffe0e0; color: #a82c2c; }
+.priority.mid { background: #fff0cc; color: #7a5600; }
+.priority.low { background: #dcefff; color: #1f5f8b; }
+
+dialog { width: min(420px, 90vw); border: none; border-radius: 6px; color: #333f4d; box-shadow: 0 10px 30px rgba(0, 0, 0, .25); }
+dialog::backdrop { background: rgba(20, 35, 50, .45); }
+dialog h2 { font-size: 17px; margin-top: 0; }
+dialog label { display: block; margin-bottom: 10px; }
+dialog input, dialog textarea, dialog select { display: block; width: 100%; margin-top: 4px; }
+.dialog-buttons { display: flex; justify-content: flex-end; gap: 8px; }
 .confirm-target { font-weight: bold; overflow-wrap: anywhere; }
+
 /* 削除は、カードに重ねたときとキーボードで選んだときだけ表示する。重ねられない端末では常に表示する */
 @media (hover: hover) {
   .card:not(:hover, :focus-within) .delete-button { opacity: 0; }
 }
-.card.overdue { background: #fde2e2; border-color: #c81e1e; color: #9b1c1c; }
-.card-title { font-weight: bold; }
-.card-info { font-size: 12px; }
-
-.priority { display: inline-block; padding: 1px 8px; border-radius: 10px; margin-right: 8px; }
-.priority.high { background: #ffd9de; color: #a3324a; }
-.priority.mid { background: #ffeab5; color: #7a5600; }
-.priority.low { background: #d8eefc; color: #23628a; }
